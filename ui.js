@@ -132,7 +132,7 @@ function closer(j){const d=h("dialog",{"aria-label":"Result"}),full=h("div",{cla
 /* the wall of posters */
 function drawTop(){const b=$("#save-all");if(!b||!cur)return;const n=[...cur.jobs.values()].filter(j=>j.state==="done").length;b.hidden=n<2;b.textContent=`Save all ${n}`}
 function draw(){drawSide();const m=$("#main");
-  if(!cur)return m.replaceChildren(h("div",{class:"top"},h("h2",{text:"Convert to"})),h("p",{class:"empty",text:"Choose a file or an example, and it shows up here in the formats it can become."}));
+  if(!cur)return m.replaceChildren(h("div",{class:"top"},h("h2",{text:"Convert to"})),h("p",{class:"empty",text:"Choose a file, and it shows up here in the formats it can become."}));
   const f=cur,from=src(f),out=[];
   if(!from||from==="file"){const s=h("select",{id:"treat",onchange:e=>{if(e.target.value){f.format=e.target.value;for(const j of f.jobs.values())j.stop();f.jobs.clear();draw()}}},h("option",{value:"",text:"Choose a format"}),Object.values(F).filter(x=>isReadable(x.id)&&x.id!=="file").sort((a,b)=>a.id.localeCompare(b.id)).map(x=>h("option",{value:x.id,text:`${ext(x.id)}, ${x.name}`})));
     out.push(h("div",{class:"empty",style:"margin-bottom:28px"},h("p",{text:"This converter doesn't recognise this file."}),h("label",{},"If you know what it is, treat it as ",s)));if(!from)return m.replaceChildren(...out)}
