@@ -10,8 +10,7 @@
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#eef0f2,#15171a);--ink:light-dark(#15161a,#f1f2f4);--muted:light-dark(#5f656c,#a3a9b0);
@@ -98,6 +97,14 @@ const setTheme=(id,keep)=>{const r=document.documentElement;if(id==="auto")r.rem
 THEMES.forEach(([id,name,bg])=>{const b=document.createElement("button");b.type="button";b.className="sw";b.dataset.t=id;b.title=name;b.setAttribute("aria-label",name);b.style.setProperty("--s",bg);b.onclick=()=>setTheme(id,true);$("#themes").appendChild(b)});
 let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
+
+/* Warm up a tool in the background while the pointer is over its card (nothing is opened) */
+const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs']};
+const warmed=new Set();
+function warm(a){const h=a.getAttribute('href');if(warmed.has(h))return;warmed.add(h);
+  (WARM[h]||[h]).forEach(u=>{const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l);
+    try{fetch(u,{priority:'low'}).catch(()=>{})}catch(e){}});}
+document.querySelectorAll('a.tool').forEach(a=>{['pointerenter','focus','touchstart'].forEach(ev=>a.addEventListener(ev,()=>warm(a),{passive:true,once:false}))});
 </script>
 </body>
 </html>
