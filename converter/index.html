@@ -3,7 +3,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Universal File Converter</title>
-<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=4">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2315161a%22/%3E%3Crect%20x=%2213%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3Crect%20x=%2234%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2213%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2234%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=4">
 <link rel="icon" href="../favicon.ico?v=4" sizes="any">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
@@ -145,6 +145,11 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .ddl li::after{content:"";width:16px;height:16px;background:currentColor;opacity:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .ddl li[aria-selected=true]{font-weight:600}.ddl li[aria-selected=true]::after{opacity:1}
 .ddl li.act{background:var(--soft,var(--rule))}
+.dz{display:grid;justify-items:center;align-content:center;gap:8px;text-align:center;min-height:min(56vh,460px);margin-top:10px;padding:32px;border:2px dashed var(--rule);border-radius:14px;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s}
+.dz:hover,.dz:focus-visible,.dz.hot{border-color:var(--ink);background:var(--panel)}
+.dz b{font:600 26px/1.15 var(--text,inherit);letter-spacing:-.02em;color:var(--ink)}
+.dz span{max-width:38ch}
+.dz-i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);margin-bottom:6px}
 </style></head><body>
 <div class="app">
   <header class="side">
@@ -171,7 +176,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 <dialog id="notices" aria-labelledby="n-h"><div class="dh"><h2 id="n-h">Open-source licences and notices</h2><button type="button" class="btn" id="save-notices">Save notices</button><button type="button" class="btn" id="save-scripts">Save build scripts</button><button type="button" class="x" data-close aria-label="Close">×</button></div><pre class="db" id="n-text" tabindex="0"></pre></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="over" id="over" hidden>drop it</div>
-<script type="module" src="ui.js?v=2"></script>
+<script type="module" src="ui.js?v=3"></script>
 </body></html>
 
 </body></html>

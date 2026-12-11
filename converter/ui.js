@@ -132,7 +132,9 @@ function closer(j){const d=h("dialog",{"aria-label":"Result"}),full=h("div",{cla
 /* the wall of posters */
 function drawTop(){const b=$("#save-all");if(!b||!cur)return;const n=[...cur.jobs.values()].filter(j=>j.state==="done").length;b.hidden=n<2;b.textContent=`Save all ${n}`}
 function draw(){drawSide();const m=$("#main");
-  if(!cur)return m.replaceChildren(h("div",{class:"top"},h("h2",{text:"Convert to"})),h("p",{class:"empty",text:"Choose a file, and it shows up here in the formats it can become."}));
+  if(!cur)return m.replaceChildren(h("div",{class:"top"},h("h2",{text:"Convert to"})),(()=>{const z=h("div",{class:"dz",role:"button",tabindex:"0","aria-label":"Choose files or drop them here"},h("span",{class:"dz-i","aria-hidden":"true"}),h("b",{text:"Drop files here"}),h("span",{text:"or click to choose. They show up here in the formats they can become."}));z.onclick=()=>$("#pick").click();z.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#pick").click()}};
+  z.ondragover=e=>{e.preventDefault();z.classList.add("hot")};z.ondragleave=()=>z.classList.remove("hot");z.ondrop=e=>{e.preventDefault();e.stopPropagation();z.classList.remove("hot");depth=0;$("#over").hidden=true;take(e.dataTransfer.files)};
+  z.querySelector(".dz-i").innerHTML='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>';return z})());
   const f=cur,from=src(f),out=[];
   if(!from||from==="file"){const s=h("select",{id:"treat",onchange:e=>{if(e.target.value){f.format=e.target.value;for(const j of f.jobs.values())j.stop();f.jobs.clear();draw()}}},h("option",{value:"",text:"Choose a format"}),Object.values(F).filter(x=>isReadable(x.id)&&x.id!=="file").sort((a,b)=>a.id.localeCompare(b.id)).map(x=>h("option",{value:x.id,text:`${ext(x.id)}, ${x.name}`})));
     out.push(h("div",{class:"empty",style:"margin-bottom:28px"},h("p",{text:"This converter doesn't recognise this file."}),h("label",{},"If you know what it is, treat it as ",s)));if(!from)return m.replaceChildren(...out)}
