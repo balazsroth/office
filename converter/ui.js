@@ -181,3 +181,54 @@ $("#themes").append(...THEMES.map(([id,name,bg])=>h("button",{type:"button",clas
 let saved="auto";try{saved=localStorage.getItem("ufc-theme")||"auto"}catch{}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
 draw();if(location.hash==="#formats")openFormats();
+
+/* Custom sliders and dropdowns: every <select> and <input type=range> that the UI creates is upgraded as it appears */
+(()=>{
+  const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const fill=r=>r.style.setProperty("--p",((r.value-r.min)/((r.max-r.min)||1)*100)+"%");
+  function slider(r){if(r._u)return;r._u=1;fill(r);r.addEventListener("input",()=>fill(r))}
+  let openDD=null;
+  function closeDD(){if(!openDD)return;const{btn,ul}=openDD;ul.remove();btn.setAttribute("aria-expanded","false");openDD=null}
+  function dropdown(sel){
+    if(sel._u||sel.classList.contains("sr"))return;sel._u=1;
+    const wrap=document.createElement("div");wrap.className="dd";
+    const btn=document.createElement("button");btn.type="button";btn.setAttribute("aria-haspopup","listbox");btn.setAttribute("aria-expanded","false");
+    if(sel.getAttribute("aria-label"))btn.setAttribute("aria-label",sel.getAttribute("aria-label"));
+    const val=document.createElement("span");val.className="ddv";btn.append(val);btn.insertAdjacentHTML("beforeend",chev);
+    sel.parentNode.insertBefore(wrap,sel);wrap.append(btn,sel);
+    sel.classList.add("sr");sel.tabIndex=-1;sel.setAttribute("aria-hidden","true");
+    sel.addEventListener("focus",()=>btn.focus());
+    const paint=()=>{const o=sel.options[sel.selectedIndex];val.textContent=o?o.textContent:""};
+    sel.addEventListener("change",paint);paint();
+    let act=0,ul=null,items=[];
+    const setAct=i=>{act=i;items.forEach((li,j)=>li.classList.toggle("act",j===i));if(items[i])items[i].scrollIntoView({block:"nearest"})};
+    const choose=i=>{if(sel.selectedIndex!==i){sel.selectedIndex=i;sel.dispatchEvent(new Event("change",{bubbles:true}))}paint()};
+    function open(){
+      closeDD();
+      ul=document.createElement("ul");ul.className="ddl";ul.setAttribute("role","listbox");
+      items=[...sel.options].map((o,i)=>{const li=document.createElement("li");li.setAttribute("role","option");li.textContent=o.textContent;li.setAttribute("aria-selected",String(i===sel.selectedIndex));
+        li.onmousedown=e=>e.preventDefault();li.onclick=()=>{choose(i);closeDD();btn.focus()};li.onmousemove=()=>setAct(i);ul.append(li);return li});
+      (btn.closest("dialog")||document.body).append(ul);
+      const r=btn.getBoundingClientRect(),below=innerHeight-r.bottom-12,above=r.top-12,up=below<200&&above>below;
+      ul.style.left=r.left+"px";ul.style.minWidth=r.width+"px";ul.style.maxWidth=Math.min(420,innerWidth-r.left-8)+"px";
+      ul.style.maxHeight=Math.min(320,up?above:below)+"px";
+      if(up)ul.style.bottom=(innerHeight-r.top+6)+"px";else ul.style.top=(r.bottom+6)+"px";
+      btn.setAttribute("aria-expanded","true");openDD={btn,ul};setAct(sel.selectedIndex);
+    }
+    btn.onclick=()=>openDD&&openDD.btn===btn?closeDD():open();
+    btn.addEventListener("keydown",e=>{
+      const k=e.key,isOpen=openDD&&openDD.btn===btn;
+      if(k==="ArrowDown"||k==="ArrowUp"){e.preventDefault();if(!isOpen)open();else setAct((act+(k==="ArrowDown"?1:-1)+items.length)%items.length)}
+      else if(k==="Home"&&isOpen){e.preventDefault();setAct(0)}
+      else if(k==="End"&&isOpen){e.preventDefault();setAct(items.length-1)}
+      else if((k==="Enter"||k===" ")&&isOpen){e.preventDefault();choose(act);closeDD()}
+      else if(k==="Escape"&&isOpen){e.preventDefault();e.stopPropagation();closeDD()}
+      else if(k==="Tab"&&isOpen)closeDD();
+    });
+  }
+  document.addEventListener("pointerdown",e=>{if(openDD&&!openDD.ul.contains(e.target)&&!openDD.btn.contains(e.target))closeDD()});
+  addEventListener("resize",closeDD);addEventListener("scroll",e=>{if(openDD&&!openDD.ul.contains(e.target))closeDD()},true);
+  const scan=n=>{if(n.nodeType!==1)return;if(n.matches("select"))dropdown(n);else if(n.matches("input[type=range]"))slider(n);n.querySelectorAll("select,input[type=range]").forEach(x=>x.matches("select")?dropdown(x):slider(x))};
+  new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});
+  scan(document.body);
+})();
