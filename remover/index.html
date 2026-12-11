@@ -115,7 +115,7 @@ input[type=range]:focus-visible{outline-offset:4px}
   <h1>Remove<br>the background<br>from your image.</h1>
   <p class="lead">Load an image and the background disappears. Then fine-tune it with the brush.</p>
   <label class="pick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Choose an image<input id="file" class="sr" type="file" accept="image/*"></label>
-  <p class="or">Or drop the image on the area to the right.</p>
+  <p class="or">Or drop the image on the area to the right, or paste it with Ctrl+V.</p>
   <div class="themes" id="themes" role="group" aria-label="Colour theme"><span>Theme</span></div>
   <div class="foot"><p><b>Nothing is uploaded.</b> The work runs in this browser, so your image never leaves your device.</p></div>
 </header>
@@ -128,7 +128,7 @@ input[type=range]:focus-visible{outline-offset:4px}
   </div>
   <div id="msg" role="status"></div>
   <div id="stage">
-    <div id="drop"><b class="word">Drop it here</b>or use the button on the left</div>
+    <div id="drop"><b class="word">Drop it here</b>or use the button on the left, or press Ctrl+V</div>
     <div id="wrap"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
   </div>
   <div class="tools">
@@ -232,6 +232,13 @@ const stage=$('stage');
 ['dragover','dragenter'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('hot')}));
 ['dragleave','drop'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
 stage.addEventListener('drop',e=>loadImage(e.dataTransfer.files[0]));
+/* Paste an image with Ctrl+V (or Cmd+V) */
+addEventListener('paste',e=>{
+  const items=[...(e.clipboardData&&e.clipboardData.items||[])];
+  const it=items.find(i=>i.kind==='file'&&i.type.startsWith('image/'));
+  if(!it)return;
+  e.preventDefault();loadImage(it.getAsFile());
+});
 
 function renderAll(){
   const d=out.data,o=orig.data;
