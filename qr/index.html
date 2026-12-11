@@ -180,7 +180,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
       </div>
       <input id="logoFile" type="file" accept="image/*" hidden>
       <label><span>Logo size: <b id="lgV">22</b>% of the code</span><input id="lg" type="range" min="8" max="30" step="1" value="22"></label>
-      <button id="lgClr" type="button" aria-pressed="true" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Clear space behind it: yes</button>
+      <div class="field"><span class="lab" id="lcL">Clear space around it</span><div class="dd" id="lc"></div></div>
       <p id="lgNote" class="note">A PNG, JPG or SVG. Keep it simple and put it on a transparent or light background.</p>
     </section>
   </div>
@@ -231,7 +231,7 @@ function build(){
 }
 
 /* Draw: shared by the canvas and the SVG export */
-let cornerShape='square',ringCol='same',eyeCol='same',logo=null,clearSpace=true;
+let cornerShape='square',ringCol='same',eyeCol='same',logo=null,clearShape='square';
 const col=v=>v==='same'?fg:v;
 function isFinder(n,r,c){return (r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7)}
 function rr(x,y,w,h,r){const m=Math.min(r,w/2,h/2);return `M${x+m} ${y}h${w-2*m}a${m} ${m} 0 0 1 ${m} ${m}v${h-2*m}a${m} ${m} 0 0 1 ${-m} ${m}h${-(w-2*m)}a${m} ${m} 0 0 1 ${-m} ${-m}v${-(h-2*m)}a${m} ${m} 0 0 1 ${m} ${-m}z`}
@@ -247,12 +247,17 @@ function logoRect(scale,margin){
 }
 function geometry(scale,margin){
   const n=cur.getModuleCount(),off=margin*scale,lr=logoRect(scale,margin),pad=scale*.6;
-  const zone=lr&&clearSpace?{x0:lr.x-pad,y0:lr.y-pad,x1:lr.x+lr.w+pad,y1:lr.y+lr.h+pad}:null;
+  let zone=null;
+  if(lr&&clearShape==='square')zone={k:'s',x0:lr.x-pad,y0:lr.y-pad,x1:lr.x+lr.w+pad,y1:lr.y+lr.h+pad};
+  else if(lr&&clearShape==='circle')zone={k:'c',cx:lr.x+lr.w/2,cy:lr.y+lr.h/2,r:Math.max(lr.w,lr.h)/2+pad*1.3};
   let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
     if(!cur.isDark(r,c)||isFinder(n,r,c))continue;
     const x=off+c*scale,y=off+r*scale;
-    if(zone&&x<zone.x1&&x+scale>zone.x0&&y<zone.y1&&y+scale>zone.y0)continue;
+    if(zone){
+      if(zone.k==='s'){if(x<zone.x1&&x+scale>zone.x0&&y<zone.y1&&y+scale>zone.y0)continue}
+      /* the circle is cut out smoothly when drawing, so modules are kept here */
+    }
     d+=shape==='square'?`M${x} ${y}h${scale}v${scale}h${-scale}z`:shape==='rounded'?rr(x,y,scale,scale,scale*.32):circ(x+scale/2,y+scale/2,scale/2);
   }
   let ring='',eye='';
@@ -261,7 +266,7 @@ function geometry(scale,margin){
     ring+=box(cornerShape,x,y,scale*7,scale*1.5)+box(cornerShape,x+scale,y+scale,scale*5,scale*.9);
     eye+=box(cornerShape,x+scale*2,y+scale*2,scale*3,scale*.8);
   }
-  return {d,ring,eye,lr};
+  return {d,ring,eye,lr,cut:zone&&zone.k==='c'?zone:null};
 }
 
 function paint(c,scale,margin){
@@ -269,7 +274,9 @@ function paint(c,scale,margin){
   c.width=px;c.height=px;x.clearRect(0,0,px,px);
   if(bg!=='transparent'){x.fillStyle=bg;x.fillRect(0,0,px,px)}
   const G=geometry(scale,margin);
-  x.fillStyle=fg;x.fill(new Path2D(G.d),'nonzero');
+  x.fillStyle=fg;
+  if(G.cut){x.save();const cp=new Path2D();cp.rect(0,0,px,px);cp.addPath(new Path2D(circ(G.cut.cx,G.cut.cy,G.cut.r)));x.clip(cp,'evenodd');x.fill(new Path2D(G.d),'nonzero');x.restore()}
+  else x.fill(new Path2D(G.d),'nonzero');
   x.fillStyle=col(ringCol);x.fill(new Path2D(G.ring),'evenodd');
   x.fillStyle=col(eyeCol);x.fill(new Path2D(G.eye),'nonzero');
   if(G.lr){x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(logo.img,G.lr.x,G.lr.y,G.lr.w,G.lr.h)}
@@ -308,7 +315,8 @@ function svgString(){
   const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,scale=10,px=total*scale,G=geometry(scale,margin);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" shape-rendering="geometricPrecision">`+
     (bg!=='transparent'?`<rect width="${px}" height="${px}" fill="${bg}"/>`:'')+
-    `<path d="${G.d}" fill="${fg}"/><path d="${G.ring}" fill="${col(ringCol)}" fill-rule="evenodd"/><path d="${G.eye}" fill="${col(eyeCol)}"/>`+
+    (G.cut?`<defs><mask id="lgcut"><rect width="${px}" height="${px}" fill="#fff"/><circle cx="${G.cut.cx}" cy="${G.cut.cy}" r="${G.cut.r}" fill="#000"/></mask></defs>`:'')+
+    `<path d="${G.d}" fill="${fg}"${G.cut?' mask="url(#lgcut)"':''}/><path d="${G.ring}" fill="${col(ringCol)}" fill-rule="evenodd"/><path d="${G.eye}" fill="${col(eyeCol)}"/>`+
     (G.lr?`<image x="${G.lr.x}" y="${G.lr.y}" width="${G.lr.w}" height="${G.lr.h}" href="${logo.url}" xlink:href="${logo.url}"/>`:'')+`</svg>`;
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -360,6 +368,7 @@ function dropdown(host,labelId,items,start,onpick){
 const ecDD=dropdown($('ec'),'ecL',[['L','Low','about 7% can be damaged'],['M','Medium','about 15%'],['Q','Quartile','about 25%'],['H','High','about 30%']],'M',v=>{ec=v;render()});
 dropdown($('st'),'stL',[['square','Square','classic'],['rounded','Rounded','soft corners'],['dots','Dots','round modules']],'square',v=>{shape=v;render()});
 dropdown($('cn'),'cnL',[['square','Square','classic'],['rounded','Rounded','soft corners'],['circle','Circle','round frame']],'square',v=>{cornerShape=v;render()});
+dropdown($('lc'),'lcL',[['square','Square','a box around it'],['circle','Circle','a round cut-out'],['none','None','data behind the logo']],'square',v=>{clearShape=v;render()});
 dropdown($('w-sec'),'w-secL',[['WPA','WPA or WPA2','most networks'],['WEP','WEP','old'],['nopass','No password','open network']],'WPA',v=>{wifiSec=v;$('w-pass').disabled=v==='nopass';render()});
 
 /* Colour swatches and hex fields */
@@ -398,7 +407,6 @@ $('logoPick').onclick=()=>$('logoFile').click();
 $('logoFile').onchange=e=>{setLogo(e.target.files[0]);e.target.value=''};
 $('logoDel').onclick=()=>{logo=null;$('logoDel').disabled=true;render();say('Logo removed.')};
 {const r=$('lg');const f=()=>{$('lgV').textContent=r.value;fillSlider(r);render()};r.addEventListener('input',f);fillSlider(r)}
-$('lgClr').onclick=()=>{clearSpace=!clearSpace;$('lgClr').setAttribute('aria-pressed',String(clearSpace));$('lgClr').classList.toggle('on',clearSpace);$('lgClr').lastChild.textContent='Clear space behind it: '+(clearSpace?'yes':'no');render()};
 
 /* Theme (same key as the hub, the converter and the remover) */
 const THEMES=[['auto','Automatic','linear-gradient(90deg,#eef0f2 50%,#15171a 50%)'],['light','Light','#eef0f2'],['dark','Dark','#15171a'],['ocean','Ocean','#0d1b2a'],['mint','Mint','#bfe8d3'],['lavender','Lavender','#b9a4ee']];
