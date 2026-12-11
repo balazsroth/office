@@ -159,6 +159,30 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
       <p id="warn" class="note warn" hidden></p>
       <p class="note">Dark code on a light background scans best. Print it at least 2 cm wide.</p>
     </section>
+    <section>
+      <h2>Corner squares</h2>
+      <div class="field"><span class="lab" id="cnL">Shape</span><div class="dd" id="cn"></div></div>
+      <div class="field"><span class="lab">Frame colour</span>
+        <div class="sw" id="rgSw"></div>
+        <input id="rgHex" type="text" value="same" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Frame colour as hex, or same">
+      </div>
+      <div class="field"><span class="lab">Centre colour</span>
+        <div class="sw" id="eySw"></div>
+        <input id="eyHex" type="text" value="same" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Centre colour as hex, or same">
+      </div>
+      <p class="note">The three big squares in the corners. Keep them darker than the background so scanners can find the code.</p>
+    </section>
+    <section>
+      <h2>Logo in the middle</h2>
+      <div class="row">
+        <button id="logoPick" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Choose a logo</button>
+        <button id="logoDel" type="button" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Remove</button>
+      </div>
+      <input id="logoFile" type="file" accept="image/*" hidden>
+      <label><span>Logo size: <b id="lgV">22</b>% of the code</span><input id="lg" type="range" min="8" max="30" step="1" value="22"></label>
+      <button id="lgClr" type="button" aria-pressed="true" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Clear space behind it: yes</button>
+      <p id="lgNote" class="note">A PNG, JPG or SVG. Keep it simple and put it on a transparent or light background.</p>
+    </section>
   </div>
 </main>
 </div>
@@ -207,36 +231,37 @@ function build(){
 }
 
 /* Draw: shared by the canvas and the SVG export */
-function cells(){
-  const q=cur,n=q.getModuleCount(),out=[];
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))out.push([r,c]);
-  return {n,out};
-}
+let cornerShape='square',ringCol='same',eyeCol='same',logo=null,clearSpace=true;
+const col=v=>v==='same'?fg:v;
 function isFinder(n,r,c){return (r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7)}
 function rr(x,y,w,h,r){const m=Math.min(r,w/2,h/2);return `M${x+m} ${y}h${w-2*m}a${m} ${m} 0 0 1 ${m} ${m}v${h-2*m}a${m} ${m} 0 0 1 ${-m} ${m}h${-(w-2*m)}a${m} ${m} 0 0 1 ${-m} ${-m}v${-(h-2*m)}a${m} ${m} 0 0 1 ${m} ${-m}z`}
-function squarePath(scale,margin){
-  const {out}=cells();let d='';const off=margin*scale;
-  for(const [r,c] of out){const x=off+c*scale,y=off+r*scale;d+=`M${x} ${y}h${scale}v${scale}h${-scale}z`}
-  return d;
+function circ(cx,cy,r){return `M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`}
+/* one square of a given size, drawn in the chosen corner shape */
+function box(kind,x,y,size,rad){return kind==='circle'?circ(x+size/2,y+size/2,size/2):kind==='rounded'?rr(x,y,size,size,rad):`M${x} ${y}h${size}v${size}h${-size}z`}
+/* where the logo sits, in the same units as the drawing (scale = size of one module) */
+function logoRect(scale,margin){
+  if(!logo)return null;
+  const n=cur.getModuleCount(),total=n+2*margin,box=(+$('lg').value/100)*n*scale;
+  const ar=logo.aw/logo.ah,w=ar>=1?box:box*ar,h=ar>=1?box/ar:box,cx=total*scale/2,cy=total*scale/2;
+  return {x:cx-w/2,y:cy-h/2,w,h};
 }
-function fullPath(scale,margin){
-  const n=cur.getModuleCount();
-  if(shape==='square')return {d:squarePath(scale,margin)};
-  /* modules except the corner finders, then finders as rings */
-  let d='';const off=margin*scale;
+function geometry(scale,margin){
+  const n=cur.getModuleCount(),off=margin*scale,lr=logoRect(scale,margin),pad=scale*.6;
+  const zone=lr&&clearSpace?{x0:lr.x-pad,y0:lr.y-pad,x1:lr.x+lr.w+pad,y1:lr.y+lr.h+pad}:null;
+  let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
     if(!cur.isDark(r,c)||isFinder(n,r,c))continue;
     const x=off+c*scale,y=off+r*scale;
-    d+=shape==='rounded'?rr(x,y,scale,scale,scale*.32):`M${x+scale/2} ${y}a${scale/2} ${scale/2} 0 1 0 .001 0z`;
+    if(zone&&x<zone.x1&&x+scale>zone.x0&&y<zone.y1&&y+scale>zone.y0)continue;
+    d+=shape==='square'?`M${x} ${y}h${scale}v${scale}h${-scale}z`:shape==='rounded'?rr(x,y,scale,scale,scale*.32):circ(x+scale/2,y+scale/2,scale/2);
   }
-  /* finder rings drawn with evenodd so the middle ring stays empty */
-  let f='';
+  let ring='',eye='';
   for(const [fr,fc] of [[0,0],[0,n-7],[n-7,0]]){
-    const x=off+fc*scale,y=off+fr*scale,rad=scale*1.4;
-    f+=rr(x,y,scale*7,scale*7,rad)+rr(x+scale,y+scale,scale*5,scale*5,rad*.6);
-    f+=rr(x+scale*2,y+scale*2,scale*3,scale*3,rad*.5);
+    const x=off+fc*scale,y=off+fr*scale;
+    ring+=box(cornerShape,x,y,scale*7,scale*1.5)+box(cornerShape,x+scale,y+scale,scale*5,scale*.9);
+    eye+=box(cornerShape,x+scale*2,y+scale*2,scale*3,scale*.8);
   }
-  return {d,f};
+  return {d,ring,eye,lr};
 }
 
 function render(){
@@ -246,7 +271,7 @@ function render(){
   if(!ok){
     cv.width=cv.height=1;ctx.clearRect(0,0,1,1);cv.style.display='none';
     $('info').textContent=type==='text'?'Type something to make a code.':type==='wifi'?'Enter the network name to make a code.':'Enter an email address to make a code.';
-    if(cur===null&&!$('msg').classList.contains('err'))say('');return;
+    return;
   }
   say('');cv.style.display='block';
   const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,want=+$('sz').value;
@@ -254,19 +279,29 @@ function render(){
   cv.width=px;cv.height=px;
   ctx.clearRect(0,0,px,px);
   if(bg!=='transparent'){ctx.fillStyle=bg;ctx.fillRect(0,0,px,px)}
-  ctx.fillStyle=fg;
-  const P=fullPath(scale,margin);
-  ctx.fill(new Path2D(P.d),'nonzero');
-  if(P.f)ctx.fill(new Path2D(P.f),'evenodd');
+  const G=geometry(scale,margin);
+  ctx.fillStyle=fg;ctx.fill(new Path2D(G.d),'nonzero');
+  ctx.fillStyle=col(ringCol);ctx.fill(new Path2D(G.ring),'evenodd');
+  ctx.fillStyle=col(eyeCol);ctx.fill(new Path2D(G.eye),'nonzero');
+  if(G.lr){ctx.imageSmoothingQuality='high';ctx.drawImage(logo.img,G.lr.x,G.lr.y,G.lr.w,G.lr.h)}
   $('info').textContent=px+' × '+px+' px · '+n+' × '+n+' modules';
+  logoCheck();
+}
+function logoCheck(){
+  const w=$('lgNote');
+  if(!logo){w.className='note';w.textContent='A PNG, JPG or SVG. Keep it simple and put it on a transparent or light background.';return}
+  const big=+$('lg').value>24||(ec!=='H'&&ec!=='Q');
+  w.className='note'+(big?' warn':'');
+  w.textContent=big?'A big logo or a low error correction can make the code unreadable. Use High error correction, keep the logo small, and test it with a phone.':'Test the finished code with your phone before you print it.';
 }
 
 /* Exports */
 function svgString(){
-  const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,scale=10,px=total*scale,P=fullPath(scale,margin);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" shape-rendering="geometricPrecision">`+
+  const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,scale=10,px=total*scale,G=geometry(scale,margin);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" shape-rendering="geometricPrecision">`+
     (bg!=='transparent'?`<rect width="${px}" height="${px}" fill="${bg}"/>`:'')+
-    `<path d="${P.d}" fill="${fg}"/>`+(P.f?`<path d="${P.f}" fill="${fg}" fill-rule="evenodd"/>`:'')+`</svg>`;
+    `<path d="${G.d}" fill="${fg}"/><path d="${G.ring}" fill="${col(ringCol)}" fill-rule="evenodd"/><path d="${G.eye}" fill="${col(eyeCol)}"/>`+
+    (G.lr?`<image x="${G.lr.x}" y="${G.lr.y}" width="${G.lr.w}" height="${G.lr.h}" href="${logo.url}" xlink:href="${logo.url}"/>`:'')+`</svg>`;
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const pngBlob=()=>new Promise(r=>cv.toBlob(r,'image/png'));
@@ -312,9 +347,11 @@ function dropdown(host,labelId,items,start,onpick){
     else if(k==='Tab'&&isOpen())close()});
   document.addEventListener('pointerdown',e=>{if(isOpen()&&!host.contains(e.target))close()});
   paint();
+  return {set:v=>{val=v;paint();onpick(v)}};
 }
-dropdown($('ec'),'ecL',[['L','Low','about 7% can be damaged'],['M','Medium','about 15%'],['Q','Quartile','about 25%'],['H','High','about 30%']],'M',v=>{ec=v;render()});
+const ecDD=dropdown($('ec'),'ecL',[['L','Low','about 7% can be damaged'],['M','Medium','about 15%'],['Q','Quartile','about 25%'],['H','High','about 30%']],'M',v=>{ec=v;render()});
 dropdown($('st'),'stL',[['square','Square','classic'],['rounded','Rounded','soft corners'],['dots','Dots','round modules']],'square',v=>{shape=v;render()});
+dropdown($('cn'),'cnL',[['square','Square','classic'],['rounded','Rounded','soft corners'],['circle','Circle','round frame']],'square',v=>{cornerShape=v;render()});
 dropdown($('w-sec'),'w-secL',[['WPA','WPA or WPA2','most networks'],['WEP','WEP','old'],['nopass','No password','open network']],'WPA',v=>{wifiSec=v;$('w-pass').disabled=v==='nopass';render()});
 
 /* Colour swatches and hex fields */
@@ -322,15 +359,38 @@ const FG=['#15161a','#0f766e','#1d4ed8','#b3261e','#7c3aed','#c2410c'];
 const BGS=['#ffffff','#f1f5f9','#fef3c7','#dcfce7','transparent'];
 function swatches(host,list,get,set,hex){
   const draw=()=>host.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===get())));
-  list.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=v==='transparent'?'Transparent':v;
-    b.style.setProperty('--c',v==='transparent'?'transparent':v);if(v==='transparent')b.style.background='repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px';
-    b.onclick=()=>{set(v);if(v!=='transparent')hex.value=v;else hex.value='transparent';draw();render()};host.append(b)});
-  hex.addEventListener('input',()=>{let v=hex.value.trim();if(v&&v[0]!=='#'&&v!=='transparent')v='#'+v;if(hexOk(v)){set(v.toLowerCase());draw();render()}});
+  list.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=v==='transparent'?'Transparent':v==='same'?'Same as the code colour':v;
+    b.style.setProperty('--c',v==='transparent'?'transparent':v);if(v==='same'){b.textContent='=';b.style.cssText+=';color:var(--ink);font-weight:700;background:var(--panel)'}
+    if(v==='transparent')b.style.background='repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px';
+    b.onclick=()=>{set(v);hex.value=v;draw();render()};host.append(b)});
+  hex.addEventListener('input',()=>{let v=hex.value.trim().toLowerCase();if(v&&v[0]!=='#'&&v!=='transparent'&&v!=='same')v='#'+v;if(hexOk(v)||(v==='same'&&hex.dataset.same)){set(v.toLowerCase());draw();render()}});
   draw();
 }
 swatches($('fgSw'),FG,()=>fg,v=>fg=v,$('fgHex'));
 swatches($('bgSw'),BGS,()=>bg,v=>bg=v,$('bgHex'));
+$('rgHex').dataset.same=$('eyHex').dataset.same='1';
+swatches($('rgSw'),['same',...FG],()=>ringCol,v=>ringCol=v,$('rgHex'));
+swatches($('eySw'),['same',...FG],()=>eyeCol,v=>eyeCol=v,$('eyHex'));
 $('bgHex').maxLength=11;
+
+
+/* Logo */
+function setLogo(file){
+  if(!file||!file.type.startsWith('image/'))return say('That is not an image file.',true);
+  const fr=new FileReader();
+  fr.onload=()=>{const img=new Image();img.onload=()=>{
+      logo={img,url:fr.result,aw:img.naturalWidth||100,ah:img.naturalHeight||100};
+      $('logoDel').disabled=false;
+      if(ec!=='H')ecDD.set('H');
+      render();say('Logo added. Error correction was set to High so the code still scans.')};
+    img.onerror=()=>say('The logo could not be loaded.',true);img.src=fr.result};
+  fr.readAsDataURL(file);
+}
+$('logoPick').onclick=()=>$('logoFile').click();
+$('logoFile').onchange=e=>{setLogo(e.target.files[0]);e.target.value=''};
+$('logoDel').onclick=()=>{logo=null;$('logoDel').disabled=true;render();say('Logo removed.')};
+{const r=$('lg');const f=()=>{$('lgV').textContent=r.value;fillSlider(r);render()};r.addEventListener('input',f);fillSlider(r)}
+$('lgClr').onclick=()=>{clearSpace=!clearSpace;$('lgClr').setAttribute('aria-pressed',String(clearSpace));$('lgClr').classList.toggle('on',clearSpace);$('lgClr').lastChild.textContent='Clear space behind it: '+(clearSpace?'yes':'no');render()};
 
 /* Theme (same key as the hub, the converter and the remover) */
 const THEMES=[['auto','Automatic','linear-gradient(90deg,#eef0f2 50%,#15171a 50%)'],['light','Light','#eef0f2'],['dark','Dark','#15171a'],['ocean','Ocean','#0d1b2a'],['mint','Mint','#bfe8d3'],['lavender','Lavender','#b9a4ee']];
