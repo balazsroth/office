@@ -54,7 +54,7 @@ main button:disabled{cursor:default;opacity:.5}
 #msg{font-size:14.5px;color:var(--muted);min-height:22px;margin-bottom:10px}
 #msg.err{color:var(--bad)}
 #stage{border:1px solid var(--rule);border-radius:8px;min-height:340px;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background-color:#fff;background-image:repeating-conic-gradient(#e9ebed 0 25%,#fff 0 50%);background-size:20px 20px;color-scheme:light}
-#cv{display:block;max-width:100%;max-height:min(62vh,560px);width:auto;height:auto;image-rendering:pixelated;box-shadow:0 4px 18px #0002}
+#cv{display:block;max-width:100%;max-height:min(62vh,560px);width:auto;height:auto;box-shadow:0 4px 18px #0002}
 #info{font-size:13.5px;color:#4c5157;background:#fffd;border-radius:6px;padding:3px 10px;text-align:center}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:30px 32px;margin-top:30px;border-top:1px solid var(--rule)}
 .tools section{display:grid;gap:12px;align-content:start;padding-top:18px}
@@ -141,7 +141,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
     </section>
     <section>
       <h2>Look</h2>
-      <label><span>Size: <b id="szV">512</b> px</span><input id="sz" type="range" min="128" max="1600" step="16" value="512"></label>
+      <label><span>Size: <b id="szV">1024</b> px</span><input id="sz" type="range" min="128" max="2400" step="16" value="1024"></label>
       <label><span>Quiet border: <b id="mgV">4</b> modules</span><input id="mg" type="range" min="0" max="10" step="1" value="4"></label>
       <div class="field"><span class="lab" id="ecL">Error correction</span><div class="dd" id="ec"></div></div>
       <div class="field"><span class="lab" id="stL">Dot shape</span><div class="dd" id="st"></div></div>
@@ -264,6 +264,20 @@ function geometry(scale,margin){
   return {d,ring,eye,lr};
 }
 
+function paint(c,scale,margin){
+  const n=cur.getModuleCount(),px=(n+2*margin)*scale,x=c.getContext('2d');
+  c.width=px;c.height=px;x.clearRect(0,0,px,px);
+  if(bg!=='transparent'){x.fillStyle=bg;x.fillRect(0,0,px,px)}
+  const G=geometry(scale,margin);
+  x.fillStyle=fg;x.fill(new Path2D(G.d),'nonzero');
+  x.fillStyle=col(ringCol);x.fill(new Path2D(G.ring),'evenodd');
+  x.fillStyle=col(eyeCol);x.fill(new Path2D(G.eye),'nonzero');
+  if(G.lr){x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(logo.img,G.lr.x,G.lr.y,G.lr.w,G.lr.h)}
+}
+function exportCanvas(){
+  const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,c=document.createElement('canvas');
+  paint(c,Math.max(1,Math.ceil(+$('sz').value/total)),margin);return c;
+}
 function render(){
   checkContrast();
   const ok=build();
@@ -275,16 +289,10 @@ function render(){
   }
   say('');cv.style.display='block';
   const n=cur.getModuleCount(),margin=+$('mg').value,total=n+2*margin,want=+$('sz').value;
-  const scale=Math.max(1,Math.floor(want/total)),px=total*scale;
-  cv.width=px;cv.height=px;
-  ctx.clearRect(0,0,px,px);
-  if(bg!=='transparent'){ctx.fillStyle=bg;ctx.fillRect(0,0,px,px)}
-  const G=geometry(scale,margin);
-  ctx.fillStyle=fg;ctx.fill(new Path2D(G.d),'nonzero');
-  ctx.fillStyle=col(ringCol);ctx.fill(new Path2D(G.ring),'evenodd');
-  ctx.fillStyle=col(eyeCol);ctx.fill(new Path2D(G.eye),'nonzero');
-  if(G.lr){ctx.imageSmoothingQuality='high';ctx.drawImage(logo.img,G.lr.x,G.lr.y,G.lr.w,G.lr.h)}
-  $('info').textContent=px+' × '+px+' px · '+n+' × '+n+' modules';
+  /* the preview is drawn big so it stays sharp on high resolution screens; the saved file uses the chosen size */
+  paint(cv,Math.max(1,Math.ceil(1400/total)),margin);
+  const px=total*Math.max(1,Math.ceil(want/total));
+  $('info').textContent='Saved as '+px+' × '+px+' px · '+n+' × '+n+' modules';
   logoCheck();
 }
 function logoCheck(){
@@ -304,7 +312,7 @@ function svgString(){
     (G.lr?`<image x="${G.lr.x}" y="${G.lr.y}" width="${G.lr.w}" height="${G.lr.h}" href="${logo.url}" xlink:href="${logo.url}"/>`:'')+`</svg>`;
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-const pngBlob=()=>new Promise(r=>cv.toBlob(r,'image/png'));
+const pngBlob=()=>new Promise(r=>exportCanvas().toBlob(r,'image/png'));
 $('dlPng').onclick=async()=>{if(!cur)return;try{save(await pngBlob(),'qr-code.png');say('PNG saved.')}catch(e){say('Saving did not work here. Try Copy instead.',true)}};
 $('dlSvg').onclick=()=>{if(!cur)return;try{save(new Blob([svgString()],{type:'image/svg+xml'}),'qr-code.svg');say('SVG saved. It stays sharp at any size.')}catch(e){say('Saving did not work here.',true)}};
 $('cp').onclick=async()=>{if(!cur)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':pngBlob()})]);say('Copied. You can paste it anywhere.')}catch(e){say('Copying failed. Use Save PNG instead.',true)}};
