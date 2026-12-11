@@ -9,7 +9,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=4">
 <link rel="icon" href="../favicon.ico?v=4" sizes="any">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap"></noscript>
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#eef0f2,#15171a);--ink:light-dark(#15161a,#f1f2f4);--muted:light-dark(#5f656c,#a3a9b0);
@@ -110,7 +112,7 @@ input[type=range]:focus-visible{outline-offset:4px}
 <body>
 <div class="app">
 <header class="side">
-  <p class="mark"><a href="../">office</a> / remover</p>
+  <p class="mark"><a href="../">Office</a> / remover</p>
   <h1>Remove<br>the background<br>from your image.</h1>
   <p class="lead">Load an image and the background disappears. Then fine-tune it with the brush.</p>
   <label class="pick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Choose an image<input id="file" class="sr" type="file" accept="image/*"></label>
@@ -122,6 +124,7 @@ input[type=range]:focus-visible{outline-offset:4px}
   <div class="top">
     <h2>Result</h2>
     <button id="dl" class="pri" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Save PNG</button>
+    <button id="undo" disabled title="Undo (Ctrl+Z)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
     <button id="cp" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy</button>
   </div>
   <div id="msg" role="status"></div>
@@ -201,6 +204,9 @@ const mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d
 const[hrC,hrX]=mk(),[hkC,hkX]=mk(),[arC,arX]=mk();
 const MAXD=1600;
 
+const hist=[];
+function pushHist(){if(!mask)return;hist.push(new Uint8ClampedArray(mask));if(hist.length>25)hist.shift();$('undo').disabled=false}
+function undo(){if(!hist.length||!orig)return;mask.set(hist.pop());renderAll();$('undo').disabled=!hist.length;say('Last step undone.')}
 function say(t,err){const m=$('msg');m.textContent=t||'';m.className=err?'err':''}
 function enable(on){['refine','runAI','runCol','reset','dl','cp','applyH','clearH'].forEach(i=>$(i).disabled=!on)}
 
@@ -216,7 +222,7 @@ function loadImage(file){
     out=new ImageData(new Uint8ClampedArray(orig.data),W,H);
     mask=new Uint8ClampedArray(W*H).fill(255);
     hint=new Uint8Array(W*H);area=new Uint8Array(W*H);ov.width=W;ov.height=H;ovx.clearRect(0,0,W,H);[hrC,hkC,arC].forEach(c=>{c.width=W;c.height=H});$('wrap').style.display='inline-block';$('drop').style.display='none';
-    enable(true);say('Image loaded ('+W+'×'+H+').');
+    hist.length=0;$('undo').disabled=true;enable(true);say('Image loaded ('+W+'×'+H+').');
     URL.revokeObjectURL(img.src);
   };
   img.onerror=()=>say('The image could not be loaded.',true);
@@ -281,7 +287,7 @@ function refineMask(){
   removeIslands();
   renderAll();
 }
-$('refine').onclick=()=>{if(!orig)return;say('Refining...');setTimeout(()=>{refineMask();say('Edges refined.')},20)};
+$('refine').onclick=()=>{if(!orig)return;say('Refining...');setTimeout(()=>{pushHist();refineMask();say('Edges refined.')},20)};
 
 /* Mode switch */
 function setMode(m){
@@ -324,7 +330,7 @@ function colorRemove(){
   for(let i=0;i<m.length;i++)mask[i]=m[i];
   renderAll();say('Done. Fine-tune it with the brush if needed.');
 }
-$('runCol').onclick=()=>{if(!orig)return;say('Working...');setTimeout(colorRemove,20)};
+$('runCol').onclick=()=>{if(!orig)return;say('Working...');setTimeout(()=>{pushHist();colorRemove()},20)};
 
 /* AI mode: @imgly/background-removal (library bundled in lib/bg.mjs, model files from the library's own CDN) */
 let aiLib=null;
@@ -344,7 +350,7 @@ async function runAI(){
     const c=document.createElement('canvas');c.width=W;c.height=H;
     const cx=c.getContext('2d');cx.drawImage(img,0,0,W,H);
     const a=cx.getImageData(0,0,W,H).data;
-    for(let i=0;i<mask.length;i++)mask[i]=a[i*4+3];
+    pushHist();for(let i=0;i<mask.length;i++)mask[i]=a[i*4+3];
     say('Refining edges...');await new Promise(r=>setTimeout(r,30));
     refineMask();say('Done. Fine-tune it with the brush if needed.');
   }catch(e){
@@ -425,6 +431,7 @@ function applyHints(){
       if(near(j,kind)){claim[j]=kind;q[qt++]=j}};
     if(x>0)tryN(i-1);if(x<W-1)tryN(i+1);if(i>=W)tryN(i-W);if(i<n-W)tryN(i+W);
   }
+  pushHist();
   const t=new Float32Array(n);let changed=0;
   for(let i=0;i<n;i++){t[i]=claim[i]===1?0:claim[i]===2?255:mask[i];if(claim[i])changed++}
   const edge=new Uint8Array(n);
@@ -449,11 +456,13 @@ function stroke(e){
   else fn(x,y,rad);
   last=[x,y];
 }
-ov.addEventListener('pointerdown',e=>{if(!orig)return;drawing=true;last=null;ov.setPointerCapture(e.pointerId);stroke(e)});
+ov.addEventListener('pointerdown',e=>{if(!orig)return;drawing=true;last=null;if(tool==='erase'||tool==='rest')pushHist();ov.setPointerCapture(e.pointerId);stroke(e)});
 ov.addEventListener('pointermove',e=>{if(drawing)stroke(e)});
 ['pointerup','pointercancel'].forEach(ev=>ov.addEventListener(ev,()=>{drawing=false;last=null}));
 
-$('reset').onclick=()=>{if(!orig)return;mask.fill(255);renderAll();say('Original image restored.')};
+$('undo').onclick=undo;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||''))){e.preventDefault();undo()}});
+$('reset').onclick=()=>{if(!orig)return;pushHist();mask.fill(255);renderAll();say('Original image restored.')};
 
 /* Preview background */
 const bgs=[['checker','#ffffff'],['#ffffff','#fff'],['#000000','#000'],['#2ecc71','#2ecc71'],['#e74c3c','#e74c3c'],['#3498db','#3498db']];
