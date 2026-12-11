@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Background Remover</title>
+<meta name="description" content="Remove the background from an image in your browser. AI or colour-based mode, with pixel and AI brushes for fine-tuning.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=4">
+<link rel="icon" href="../favicon.ico?v=4" sizes="any">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef0f2,#15171a);--ink:light-dark(#15161a,#f1f2f4);--muted:light-dark(#5f656c,#a3a9b0);
+  --rule:light-dark(#d5d9dd,#30343a);--panel:light-dark(#fff,#212429);--soft:light-dark(#e2e5e8,#2a2e34);--bad:light-dark(#b3261e,#ff9a90);
+  --text:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--big:"Anybody","Arial Black",Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f8f9fb;--ink:#15161a;--muted:#5f656c;--rule:#dde0e4;--panel:#fff;--soft:#eceef1;--bad:#b3261e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171a;--ink:#f1f2f4;--muted:#a3a9b0;--rule:#30343a;--panel:#212429;--soft:#2a2e34;--bad:#ff9a90}
+:root[data-theme=ocean]{color-scheme:dark;--bg:#0d1b2a;--ink:#e6f1ff;--muted:#8fa8c4;--rule:#1f3550;--panel:#14283d;--soft:#1b3552;--bad:#ff9a90}
+:root[data-theme=mint]{color-scheme:light;--bg:#dcf2e6;--ink:#10241a;--muted:#4f6e5e;--rule:#bfe0cf;--panel:#f3fbf6;--soft:#cbe9da;--bad:#b3261e}
+:root[data-theme=lavender]{color-scheme:light;--bg:#ece7f7;--ink:#1d1530;--muted:#6b6280;--rule:#d6cdea;--panel:#fff;--soft:#e0d8f1;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--text);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2b5bd7;outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 44px;padding:0 52px 0 55px;max-width:1720px;margin:auto}
+.side{padding:26px 0 32px}
+.mark{font:900 15px/1.3 var(--big);font-stretch:140%;letter-spacing:-.01em;white-space:nowrap}
+.mark a{color:inherit;text-decoration:none}.mark a:hover{text-decoration:underline;text-underline-offset:4px}
+h1{font-weight:600;font-size:43px;line-height:1.02;letter-spacing:-.045em;margin-top:27px}
+.lead{color:var(--muted);margin-top:14px}
+.pick{display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border-radius:9px;font-weight:600;padding:0 20px;height:48px;margin-top:23px;cursor:pointer}
+.pick:hover{background:var(--muted)}
+.pick:focus-within{outline:3px solid #2b5bd7;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.or{color:var(--muted);font-size:14.5px;margin-top:11px}
+.themes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:26px}
+.themes span{font-size:14.5px;font-weight:600;color:var(--muted);margin-right:4px}
+.tsw{width:28px;height:28px;min-height:0;border-radius:50%;border:2px solid var(--rule);background:var(--s);padding:0;cursor:pointer}
+.tsw:hover{border-color:var(--ink)}
+.tsw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.foot{border-top:1px solid var(--rule);margin-top:26px;padding-top:15px;font-size:14px;color:var(--muted);line-height:1.4}
+.foot b{color:var(--ink);font-weight:600}
+main{padding:26px 0 60px}
+.top{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:6px}
+.top h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin-right:auto}
+main button{background:var(--panel);border:1px solid var(--rule);border-radius:8px;font-weight:600;font-size:15px;min-height:40px;padding:0 15px;cursor:pointer;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pick{gap:10px}.pick .ic{width:20px;height:20px}
+.grp{display:grid;gap:10px;align-content:start}
+.grp+.grp{border-top:1px solid var(--rule);padding-top:14px}
+.grp h3{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+main button:hover:not(:disabled){border-color:var(--ink)}
+main button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main button.pri:hover:not(:disabled){background:var(--muted);border-color:var(--muted)}
+main button.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+main button:disabled{cursor:default;opacity:.5}
+#msg{font-size:14.5px;color:var(--muted);min-height:22px;margin-bottom:10px}
+#msg.err{color:var(--bad)}
+#stage{position:relative;border:1px solid var(--rule);border-radius:8px;min-height:340px;display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:#fff;background-image:repeating-conic-gradient(#e9ebed 0 25%,#fff 0 50%);background-size:20px 20px;color-scheme:light}
+#wrap{position:relative;display:none;line-height:0;max-width:100%}
+#cv{max-width:100%;max-height:75vh;display:block}
+#ov{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#drop{padding:36px 40px;text-align:center;color:#4c5157;background:rgba(255,255,255,.92);border-radius:6px;margin:20px}
+#drop .word{display:block;font:900 clamp(34px,6vw,68px)/1 var(--big);color:#15161a;letter-spacing:-.01em;margin-bottom:10px}
+#drop.hot{outline:3px dashed #2b5bd7}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:30px 32px;margin-top:30px;padding-top:6px;border-top:1px solid var(--rule)}
+.tools section{display:grid;gap:12px;align-content:start;padding-top:18px}
+.tools h2{font-size:14.5px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+label{display:grid;gap:5px;font-size:14px;color:var(--muted)}
+label b{color:var(--ink)}
+.note{font-size:13.5px;color:var(--muted);line-height:1.4}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--ink) var(--p),var(--soft) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--soft)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);box-shadow:0 1px 4px #0003;transition:transform .15s}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);box-shadow:0 1px 4px #0003}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+input[type=range]:focus-visible{outline-offset:4px}
+.field{display:grid;gap:5px}
+.lab{font-size:14px;color:var(--muted)}
+.dd{position:relative}
+.dd>button{width:100%;justify-content:space-between;text-align:left;font-weight:500}
+.ddv{display:flex;align-items:baseline;gap:8px;overflow:hidden;white-space:nowrap}
+.ddv small{color:var(--muted);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.dd>button .ic{transition:transform .18s}
+.dd>button[aria-expanded=true]{border-color:var(--ink)}
+.dd>button[aria-expanded=true] .ic{transform:rotate(180deg)}
+.dd ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px #0004}
+.dd li{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;gap:2px 10px;padding:9px 10px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1.25}
+.dd li small{grid-column:1;color:var(--muted);font-size:13px}
+.dd li::after{content:"";grid-column:2;grid-row:1/span 2;width:16px;height:16px;background:currentColor;opacity:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.dd li[aria-selected=true]{font-weight:600}
+.dd li[aria-selected=true]::after{opacity:1}
+.dd li.act,.dd li:hover{background:var(--soft)}
+.bgs{display:flex;flex-wrap:wrap;gap:8px}
+.bgs button{flex:none;width:34px;height:34px;min-height:0;padding:0;border-radius:50%}
+@media(max-width:1150px){.app{padding:0 24px;gap:0 32px;grid-template-columns:minmax(0,290px) minmax(0,1fr)}h1{font-size:37px}.mark{font-size:13px}}
+@media(max-width:800px){.app{display:flex;flex-direction:column;padding:0 18px}h1{font-size:34px}main{padding-top:6px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="side">
+  <p class="mark"><a href="../">office</a> / remover</p>
+  <h1>Remove<br>the background<br>from your image.</h1>
+  <p class="lead">Load an image and the background disappears. Then fine-tune it with the brush.</p>
+  <label class="pick"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Choose an image<input id="file" class="sr" type="file" accept="image/*"></label>
+  <p class="or">Or drop the image on the area to the right.</p>
+  <div class="themes" id="themes" role="group" aria-label="Colour theme"><span>Theme</span></div>
+  <div class="foot"><p><b>Nothing is uploaded.</b> The work runs in this browser, so your image never leaves your device.</p></div>
+</header>
+<main>
+  <div class="top">
+    <h2>Result</h2>
+    <button id="dl" class="pri" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Save PNG</button>
+    <button id="cp" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="stage">
+    <div id="drop"><b class="word">Drop it here</b>or use the button on the left</div>
+    <div id="wrap"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
+  </div>
+  <div class="tools">
+    <section>
+      <h2>Remove background</h2>
+      <div class="row">
+        <button id="mAI" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/></svg>AI</button>
+        <button id="mCol"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>Colour-based</button>
+      </div>
+      <div id="aiBox" style="display:grid;gap:12px">
+        <div class="field"><span class="lab" id="mdlL">Model</span>
+          <div class="dd" id="dd">
+            <button type="button" id="ddb" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="mdlL ddb"><span class="ddv" id="ddv"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <ul id="ddl" role="listbox" aria-labelledby="mdlL" tabindex="-1" hidden></ul>
+          </div>
+          <select id="mdl" class="sr" tabindex="-1" aria-hidden="true"><option value="isnet_fp16">Accurate (slower, ~90 MB)</option><option value="isnet_quint8">Fast (~45 MB)</option></select>
+        </div>
+        <button id="runAI" class="pri" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M15 5v3M19 9h-3M17.5 6.5l-1 1M8 5v2M7 6H9"/></svg>Remove background</button>
+        <p id="msg2" class="note">The AI model downloads the first time you run it (45 to 90 MB), then your browser keeps it. Your image never leaves your device.</p>
+      </div>
+      <div id="colBox" style="display:grid;gap:12px" hidden>
+        <label>Tolerance: <b id="tolV">40</b><input id="tol" type="range" min="5" max="150" value="40"></label>
+        <label>Smoothing: <b id="smV">1</b><input id="sm" type="range" min="0" max="4" value="1"></label>
+        <button id="runCol" class="pri" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M15 5v3M19 9h-3M17.5 6.5l-1 1M8 5v2M7 6H9"/></svg>Remove background</button>
+        <p class="note">Starting from the edge of the image, it removes the area of similar colour. Works best on a plain background.</p>
+      </div>
+    </section>
+    <section>
+      <h2>Fine-tune</h2>
+      <div class="grp">
+        <h3>Automatic</h3>
+        <button id="refine" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>Auto-refine edges</button>
+      </div>
+      <div class="grp">
+        <h3>By hand</h3>
+        <div class="row">
+          <button id="bErase" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H9.5L4.6 15.1a2 2 0 0 1 0-2.8L12.3 4.6a2 2 0 0 1 2.8 0l4.3 4.3a2 2 0 0 1 0 2.8L12 19"/><path d="M8 9l7 7"/></svg>Pixel eraser</button>
+          <button id="bRest"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-2.5 0-4 1.5-4 4 0 1.8-.8 3-2 4 3.5.6 8-.5 8-4.5"/></svg>Pixel restore</button>
+        </div>
+        <label>Brush size (also used by the AI marks): <b id="brV">30</b><input id="br" type="range" min="3" max="150" value="30"></label>
+      </div>
+      <div class="grp">
+        <h3>AI marks</h3>
+        <div class="row">
+          <button id="bHr" style="border-color:#e5484d"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#e5484d"><circle cx="12" cy="12" r="8"/><path d="M6.3 6.3l11.4 11.4"/></svg>AI erase</button>
+          <button id="bHk" style="border-color:#30a46c"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#30a46c"><circle cx="12" cy="12" r="8"/><path d="M8 12.5l3 3 5-6"/></svg>AI restore</button>
+        </div>
+        <p class="note">Paint a few strokes in red over what should go (AI erase) or in green over what should stay (AI restore), then press Apply. The connected area of similar colour around each stroke is switched.</p>
+        <label>Mark sensitivity: <b id="htV">40</b><input id="ht" type="range" min="10" max="120" value="40"></label>
+        <div class="row">
+          <button id="applyH" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Apply</button>
+          <button id="clearH" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Clear marks</button>
+        </div>
+      </div>
+      <div class="grp">
+        <button id="reset" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Restore the original image</button>
+      </div>
+    </section>
+    <section>
+      <h2>Preview background</h2>
+      <div class="bgs" id="sw"></div>
+    </section>
+  </div>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+const ov=$('ov'),ovx=ov.getContext('2d');
+let W=0,H=0,orig=null,out=null,mask=null,mode='ai',tool='erase',busy=false,hint=null,area=null;
+const mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d',{willReadFrequently:true})]};
+const[hrC,hrX]=mk(),[hkC,hkX]=mk(),[arC,arX]=mk();
+const MAXD=1600;
+
+function say(t,err){const m=$('msg');m.textContent=t||'';m.className=err?'err':''}
+function enable(on){['refine','runAI','runCol','reset','dl','cp','applyH','clearH'].forEach(i=>$(i).disabled=!on)}
+
+function loadImage(file){
+  if(!file||!file.type.startsWith('image/'))return say('That is not an image file.',true);
+  const img=new Image();
+  img.onload=()=>{
+    let s=Math.min(1,MAXD/Math.max(img.width,img.height));
+    W=Math.round(img.width*s);H=Math.round(img.height*s);
+    cv.width=W;cv.height=H;
+    ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);
+    orig=ctx.getImageData(0,0,W,H);
+    out=new ImageData(new Uint8ClampedArray(orig.data),W,H);
+    mask=new Uint8ClampedArray(W*H).fill(255);
+    hint=new Uint8Array(W*H);area=new Uint8Array(W*H);ov.width=W;ov.height=H;ovx.clearRect(0,0,W,H);[hrC,hkC,arC].forEach(c=>{c.width=W;c.height=H});$('wrap').style.display='inline-block';$('drop').style.display='none';
+    enable(true);say('Image loaded ('+W+'×'+H+').');
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror=()=>say('The image could not be loaded.',true);
+  img.src=URL.createObjectURL(file);
+}
+$('file').onchange=e=>loadImage(e.target.files[0]);
+const stage=$('stage');
+['dragover','dragenter'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('hot')}));
+['dragleave','drop'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
+stage.addEventListener('drop',e=>loadImage(e.dataTransfer.files[0]));
+
+function renderAll(){
+  const d=out.data,o=orig.data;
+  for(let i=0,p=0;i<mask.length;i++,p+=4){d[p]=o[p];d[p+1]=o[p+1];d[p+2]=o[p+2];d[p+3]=mask[i]}
+  ctx.putImageData(out,0,0);
+}
+
+/* Edge refinement: remove small blobs, then smooth the mask along image edges (guided filter) */
+function boxF(src,w,h,r){
+  const t=new Float32Array(w*h),o=new Float32Array(w*h),n=2*r+1;
+  for(let y=0;y<h;y++){let a=0;const b=y*w;
+    for(let x=-r;x<=r;x++)a+=src[b+Math.min(w-1,Math.max(0,x))];
+    for(let x=0;x<w;x++){t[b+x]=a/n;a+=src[b+Math.min(w-1,x+r+1)]-src[b+Math.max(0,x-r)]}}
+  for(let x=0;x<w;x++){let a=0;
+    for(let y=-r;y<=r;y++)a+=t[Math.min(h-1,Math.max(0,y))*w+x];
+    for(let y=0;y<h;y++){o[y*w+x]=a/n;a+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+  return o;
+}
+function removeIslands(){
+  const lab=new Int32Array(W*H),sizes=[0];let cnt=0;const st=new Int32Array(W*H);
+  for(let i=0;i<W*H;i++){
+    if(mask[i]<128||lab[i])continue;
+    cnt++;let sp=0,sz=0;st[sp++]=i;lab[i]=cnt;
+    while(sp){const j=st[--sp];sz++;const x=j%W;
+      if(x>0&&!lab[j-1]&&mask[j-1]>=128){lab[j-1]=cnt;st[sp++]=j-1}
+      if(x<W-1&&!lab[j+1]&&mask[j+1]>=128){lab[j+1]=cnt;st[sp++]=j+1}
+      if(j>=W&&!lab[j-W]&&mask[j-W]>=128){lab[j-W]=cnt;st[sp++]=j-W}
+      if(j<W*H-W&&!lab[j+W]&&mask[j+W]>=128){lab[j+W]=cnt;st[sp++]=j+W}}
+    sizes.push(sz);
+  }
+  if(cnt<2)return;
+  const big=Math.max(...sizes);
+  for(let i=0;i<W*H;i++){const l=lab[i];if(l&&sizes[l]<big*.06)mask[i]=0}
+}
+function refineMask(){
+  removeIslands();
+  const n=W*H,I=new Float32Array(n),P=new Float32Array(n),d=orig.data;
+  for(let i=0;i<n;i++){I[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;P[i]=mask[i]/255}
+  const r=Math.max(3,Math.round(Math.max(W,H)/220)),eps=1e-3;
+  const mI=boxF(I,W,H,r),mP=boxF(P,W,H,r);
+  const II=new Float32Array(n),IP=new Float32Array(n);
+  for(let i=0;i<n;i++){II[i]=I[i]*I[i];IP[i]=I[i]*P[i]}
+  const cI=boxF(II,W,H,r),cIP=boxF(IP,W,H,r);
+  const A=new Float32Array(n),B=new Float32Array(n);
+  for(let i=0;i<n;i++){const v=cI[i]-mI[i]*mI[i],a=(cIP[i]-mI[i]*mP[i])/(v+eps);A[i]=a;B[i]=mP[i]-a*mI[i]}
+  const mA=boxF(A,W,H,r),mB=boxF(B,W,H,r);
+  for(let i=0;i<n;i++){
+    let q=mA[i]*I[i]+mB[i];q=Math.min(1,Math.max(0,q));
+    q=Math.min(1,Math.max(0,(q-.12)/.76));q=q*q*(3-2*q);
+    mask[i]=q*255;
+  }
+  removeIslands();
+  renderAll();
+}
+$('refine').onclick=()=>{if(!orig)return;say('Refining...');setTimeout(()=>{refineMask();say('Edges refined.')},20)};
+
+/* Mode switch */
+function setMode(m){
+  mode=m;$('mAI').classList.toggle('on',m==='ai');$('mCol').classList.toggle('on',m==='col');
+  $('aiBox').hidden=m!=='ai';$('colBox').hidden=m!=='col';
+}
+$('mAI').onclick=()=>setMode('ai');$('mCol').onclick=()=>setMode('col');
+$('tol').oninput=e=>$('tolV').textContent=e.target.value;
+$('sm').oninput=e=>$('smV').textContent=e.target.value;
+$('ht').oninput=e=>$('htV').textContent=e.target.value;
+$('br').oninput=e=>$('brV').textContent=e.target.value;
+
+/* Colour-based removal: flood fill from the edges */
+function colorRemove(){
+  const tol=+$('tol').value,sm=+$('sm').value,d=orig.data;
+  let r=0,g=0,b=0,n=0;
+  const add=(x,y)=>{const p=(y*W+x)*4;r+=d[p];g+=d[p+1];b+=d[p+2];n++};
+  for(let x=0;x<W;x++){add(x,0);add(x,H-1)}
+  for(let y=0;y<H;y++){add(0,y);add(W-1,y)}
+  r/=n;g/=n;b/=n;
+  const near=i=>{const p=i*4,dr=d[p]-r,dg=d[p+1]-g,db=d[p+2]-b;return Math.sqrt(dr*dr+dg*dg+db*db)<=tol};
+  const seen=new Uint8Array(W*H),stack=[];
+  const push=i=>{if(!seen[i]&&near(i)){seen[i]=1;stack.push(i)}};
+  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}
+  for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  while(stack.length){
+    const i=stack.pop(),x=i%W,y=(i-x)/W;
+    if(x>0)push(i-1);if(x<W-1)push(i+1);if(y>0)push(i-W);if(y<H-1)push(i+W);
+  }
+  let m=new Float32Array(W*H);
+  for(let i=0;i<m.length;i++)m[i]=seen[i]?0:255;
+  for(let k=0;k<sm;k++){
+    const t=new Float32Array(m);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+      const i=y*W+x;
+      t[i]=(m[i-W-1]+m[i-W]+m[i-W+1]+m[i-1]+m[i]+m[i+1]+m[i+W-1]+m[i+W]+m[i+W+1])/9;
+    }
+    m=t;
+  }
+  for(let i=0;i<m.length;i++)mask[i]=m[i];
+  renderAll();say('Done. Fine-tune it with the brush if needed.');
+}
+$('runCol').onclick=()=>{if(!orig)return;say('Working...');setTimeout(colorRemove,20)};
+
+/* AI mode: @imgly/background-removal (library bundled in lib/bg.mjs, model files from the library's own CDN) */
+let aiLib=null;
+async function runAI(){
+  if(!orig||busy)return;
+  busy=true;$('runAI').disabled=true;
+  try{
+    say('Loading the model... (the page may freeze for a few seconds while it works)');
+    if(!aiLib)aiLib=await import('./lib/bg.mjs');
+    await new Promise(r=>setTimeout(r,60));
+    const sc=Math.min(1,1024/Math.max(W,H)),sw=Math.round(W*sc),sh=Math.round(H*sc);
+    const full=document.createElement('canvas');full.width=W;full.height=H;full.getContext('2d').putImageData(orig,0,0);
+    const sm=document.createElement('canvas');sm.width=sw;sm.height=sh;sm.getContext('2d').drawImage(full,0,0,sw,sh);
+    const src=await new Promise(r=>sm.toBlob(r,'image/png'));
+    const blob=await aiLib.removeBackground(src,{model:$('mdl').value,device:'cpu',output:{format:'image/png'},progress:(k,cur,tot)=>say((k.startsWith('fetch')?'Loading the model: ':'Processing: ')+Math.round(cur/tot*100)+'%')});
+    const img=await createImageBitmap(blob);
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const cx=c.getContext('2d');cx.drawImage(img,0,0,W,H);
+    const a=cx.getImageData(0,0,W,H).data;
+    for(let i=0;i<mask.length;i++)mask[i]=a[i*4+3];
+    say('Refining edges...');await new Promise(r=>setTimeout(r,30));
+    refineMask();say('Done. Fine-tune it with the brush if needed.');
+  }catch(e){
+    console.error(e);say('AI mode failed: '+(e&&e.message||e)+' Use the colour-based mode instead.',true);
+  }
+  busy=false;$('runAI').disabled=false;
+}
+$('runAI').onclick=runAI;
+
+/* Brushes */
+const toolBtns={erase:'bErase',rest:'bRest',hr:'bHr',hk:'bHk'};
+function setTool(t){tool=t;for(const k in toolBtns)$(toolBtns[k]).classList.toggle('on',k===t)}
+for(const k in toolBtns)$(toolBtns[k]).onclick=()=>setTool(k);
+let drawing=false;
+function pos(e){const r=ov.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,W/r.width]}
+function stamp(cx,cy,rad){
+  const x0=Math.max(0,Math.floor(cx-rad)),x1=Math.min(W-1,Math.ceil(cx+rad));
+  const y0=Math.max(0,Math.floor(cy-rad)),y1=Math.min(H-1,Math.ceil(cy+rad));
+  if(x1<x0||y1<y0)return;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const dist=Math.hypot(x-cx,y-cy);if(dist>rad)continue;
+    const f=Math.min(1,(rad-dist)/Math.max(1,rad*.25));
+    const i=y*W+x;
+    if(tool==='erase')mask[i]=Math.min(mask[i],255*(1-f));
+    else mask[i]=Math.max(mask[i],255*f);
+    out.data[i*4+3]=mask[i];
+  }
+  if(tool==='rest')for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=(y*W+x)*4;out.data[i]=orig.data[i];out.data[i+1]=orig.data[i+1];out.data[i+2]=orig.data[i+2]}
+  ctx.putImageData(out,0,0,x0,y0,x1-x0+1,y1-y0+1);
+}
+function hintSeg(x0,y0,x1,y1,rad){
+  const kind=tool==='hr'?1:2,hx=kind===1?hrX:hkX;
+  const line=(c,w)=>{c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
+  hx.strokeStyle='#000';arX.strokeStyle='#000';
+  line(hx,rad*2);line(arX,rad*8);
+  ovx.globalAlpha=.6;ovx.strokeStyle=kind===1?'#e5484d':'#30a46c';line(ovx,rad*2);ovx.globalAlpha=1;
+}
+function clearHints(){hint.fill(0);area.fill(0);[hrX,hkX,arX,ovx].forEach(c=>c.clearRect(0,0,W,H))}
+function collectHints(){
+  const r=hrX.getImageData(0,0,W,H).data,k=hkX.getImageData(0,0,W,H).data,a=arX.getImageData(0,0,W,H).data;
+  for(let i=0;i<area.length;i++){const q=i*4+3;hint[i]=k[q]>100?2:(r[q]>100?1:0);area[i]=(a[q]>60||hint[i])?1:0}
+}
+$('clearH').onclick=()=>{if(orig)clearHints()};
+
+/* Apply AI marks: around each stroke, the connected area of similar colour switches */
+function centersOf(kind){
+  const pts=[];const d=orig.data;
+  for(let i=0;i<hint.length;i++)if(hint[i]===kind)pts.push(i);
+  if(!pts.length)return null;
+  const step=Math.max(1,Math.floor(pts.length/4000)),S=[];
+  for(let j=0;j<pts.length;j+=step){const q=pts[j]*4;S.push([d[q],d[q+1],d[q+2]])}
+  const k=Math.min(3,S.length);let C=[];for(let j=0;j<k;j++)C.push(S[Math.floor(j*S.length/k)].slice());
+  for(let it=0;it<6;it++){
+    const sum=C.map(()=>[0,0,0,0]);
+    for(const c of S){let bi=0,bd=1e9;C.forEach((m,i)=>{const e=(c[0]-m[0])**2+(c[1]-m[1])**2+(c[2]-m[2])**2;if(e<bd){bd=e;bi=i}});
+      const z=sum[bi];z[0]+=c[0];z[1]+=c[1];z[2]+=c[2];z[3]++}
+    C=C.map((m,i)=>sum[i][3]?[sum[i][0]/sum[i][3],sum[i][1]/sum[i][3],sum[i][2]/sum[i][3]]:m);
+    if(it===5){const keep=C.filter((m,i)=>sum[i][3]>=S.length*.25);return keep.length?keep:C}
+  }
+  return C;
+}
+function applyHints(){
+  collectHints();
+  const cen=[null,centersOf(1),centersOf(2)];
+  if(!cen[1]&&!cen[2])return say('Paint some marks first.',true);
+  const tol=+$('ht').value,n=W*H,d=orig.data,claim=new Uint8Array(n),q=new Int32Array(n);
+  let qh=0,qt=0;
+  for(let i=0;i<n;i++)if(hint[i]){claim[i]=hint[i];q[qt++]=i}
+  const near=(i,kind)=>{const p=i*4,r=d[p],g=d[p+1],b=d[p+2];
+    for(const m of cen[kind]){const dr=r-m[0],dg=g-m[1],db=b-m[2];if(dr*dr+dg*dg+db*db<=tol*tol)return true}return false};
+  while(qh<qt){
+    const i=q[qh++],kind=claim[i],x=i%W;
+    const tryN=j=>{if(claim[j]||!area[j]||!cen[kind])return;
+      /* red only touches pixels that are visible now, green only pixels that are erased now */
+      if(kind===1?mask[j]<20:mask[j]>235)return;
+      const a=i*4,b=j*4,e=Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);
+      if(e>45)return; /* it does not cross a strong edge */
+      if(near(j,kind)){claim[j]=kind;q[qt++]=j}};
+    if(x>0)tryN(i-1);if(x<W-1)tryN(i+1);if(i>=W)tryN(i-W);if(i<n-W)tryN(i+W);
+  }
+  const t=new Float32Array(n);let changed=0;
+  for(let i=0;i<n;i++){t[i]=claim[i]===1?0:claim[i]===2?255:mask[i];if(claim[i])changed++}
+  const edge=new Uint8Array(n);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,c=claim[i];
+    if(c!==claim[i-1]||c!==claim[i+1]||c!==claim[i-W]||c!==claim[i+W])edge[i]=1}
+  for(let r=0;r<2;r++){const u=new Float32Array(t);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!edge[i])continue;
+      u[i]=(t[i-W-1]+t[i-W]+t[i-W+1]+t[i-1]+t[i]+t[i+1]+t[i+W-1]+t[i+W]+t[i+W+1])/9}
+    t.set(u)}
+  for(let i=0;i<n;i++)mask[i]=t[i];
+  renderAll();clearHints();
+  say('Marks applied ('+Math.round(changed/n*100)+'% of the image affected). If that is too much or too little, change the sensitivity.');
+}
+$('applyH').onclick=()=>{if(!orig)return;say('Working...');setTimeout(applyHints,20)};
+
+let last=null;
+function stroke(e){
+  const[x,y,k]=pos(e),rad=(+$('br').value/2)*k,fn=stamp,isH=tool==='hr'||tool==='hk';
+  if(isH){hintSeg(last?last[0]:x,last?last[1]:y,x,y,rad)}
+  else if(last){const dx=x-last[0],dy=y-last[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,rad/2)));
+    for(let s=1;s<=n;s++)fn(last[0]+dx*s/n,last[1]+dy*s/n,rad)}
+  else fn(x,y,rad);
+  last=[x,y];
+}
+ov.addEventListener('pointerdown',e=>{if(!orig)return;drawing=true;last=null;ov.setPointerCapture(e.pointerId);stroke(e)});
+ov.addEventListener('pointermove',e=>{if(drawing)stroke(e)});
+['pointerup','pointercancel'].forEach(ev=>ov.addEventListener(ev,()=>{drawing=false;last=null}));
+
+$('reset').onclick=()=>{if(!orig)return;mask.fill(255);renderAll();say('Original image restored.')};
+
+/* Preview background */
+const bgs=[['checker','#ffffff'],['#ffffff','#fff'],['#000000','#000'],['#2ecc71','#2ecc71'],['#e74c3c','#e74c3c'],['#3498db','#3498db']];
+bgs.forEach(([v,c],i)=>{
+  const b=document.createElement('button');b.title=v;
+  b.style.background=i===0?'repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px':c;
+  b.onclick=()=>{
+    if(v==='checker'){stage.removeAttribute('style')}
+    else{stage.style.backgroundImage='none';stage.style.backgroundColor=v}
+  };
+  $('sw').appendChild(b);
+});
+
+/* Save and copy */
+function toBlob(){return new Promise(r=>cv.toBlob(r,'image/png'))}
+$('dl').onclick=async()=>{
+  try{
+    const b=await toBlob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='background-removed.png';
+    document.body.appendChild(a);a.click();a.remove();
+    say('Download started. If nothing happened, use the Copy button.');
+  }catch(e){say('Saving does not work here, try Copy instead.',true)}
+};
+$('cp').onclick=async()=>{
+  try{
+    await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob()})]);
+    say('Copied. You can paste it anywhere.');
+  }catch(e){say('Copying failed. Use Save PNG instead.',true)}
+};
+
+/* Dropdown: kept in sync with the hidden select */
+(function(){
+  const sel=$('mdl'),btn=$('ddb'),val=$('ddv'),ul=$('ddl');let act=0;
+  const parts=t=>{const m=t.match(/^(.*?) \((.*)\)$/);return m?[m[1],m[2]]:[t,'']};
+  const items=[...sel.options].map((o,i)=>{
+    const [a,b]=parts(o.textContent),li=document.createElement('li');
+    li.setAttribute('role','option');li.id='ddo'+i;
+    li.append(document.createTextNode(a));
+    if(b){const s=document.createElement('small');s.textContent=b;li.appendChild(s)}
+    li.onmousedown=e=>e.preventDefault();
+    li.onclick=()=>{choose(i);close(true)};
+    li.onmousemove=()=>setAct(i);
+    ul.appendChild(li);return li;
+  });
+  function paint(){
+    const o=sel.options[sel.selectedIndex],[a,b]=parts(o.textContent);
+    val.replaceChildren(document.createTextNode(a));
+    if(b){const s=document.createElement('small');s.textContent=b;val.appendChild(s)}
+    items.forEach((li,i)=>li.setAttribute('aria-selected',String(i===sel.selectedIndex)));
+  }
+  function setAct(i){act=i;items.forEach((li,j)=>li.classList.toggle('act',j===i));btn.setAttribute('aria-activedescendant',items[i].id)}
+  function choose(i){sel.selectedIndex=i;sel.dispatchEvent(new Event('change',{bubbles:true}));paint()}
+  const isOpen=()=>!ul.hidden;
+  function open(){ul.hidden=false;btn.setAttribute('aria-expanded','true');setAct(sel.selectedIndex)}
+  function close(focus){ul.hidden=true;btn.setAttribute('aria-expanded','false');btn.removeAttribute('aria-activedescendant');if(focus)btn.focus()}
+  btn.onclick=()=>isOpen()?close():open();
+  btn.addEventListener('keydown',e=>{
+    const k=e.key;
+    if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();if(!isOpen())open();else setAct((act+(k==='ArrowDown'?1:-1)+items.length)%items.length)}
+    else if(k==='Home'&&isOpen()){e.preventDefault();setAct(0)}
+    else if(k==='End'&&isOpen()){e.preventDefault();setAct(items.length-1)}
+    else if((k==='Enter'||k===' ')&&isOpen()){e.preventDefault();choose(act);close(true)}
+    else if(k==='Escape'&&isOpen()){e.preventDefault();close(true)}
+    else if(k==='Tab'&&isOpen())close();
+  });
+  document.addEventListener('pointerdown',e=>{if(isOpen()&&!$('dd').contains(e.target))close()});
+  paint();
+})();
+/* Sliders: length of the filled track */
+document.querySelectorAll('input[type=range]').forEach(r=>{const f=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',f);f()});
+/* Theme (same key as the hub and the converter) */
+const THEMES=[['auto','Automatic','linear-gradient(90deg,#eef0f2 50%,#15171a 50%)'],['light','Light','#eef0f2'],['dark','Dark','#15171a'],['ocean','Ocean','#0d1b2a'],['mint','Mint','#bfe8d3'],['lavender','Lavender','#b9a4ee']];
+const setTheme=(id,keep)=>{const r=document.documentElement;if(id==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',id);document.querySelectorAll('.tsw').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===id)));if(keep)try{localStorage.setItem('ufc-theme',id)}catch(e){}};
+THEMES.forEach(([id,name,bg])=>{const b=document.createElement('button');b.type='button';b.className='tsw';b.dataset.t=id;b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--s',bg);b.onclick=()=>setTheme(id,true);$('themes').appendChild(b)});
+let savedTheme=null;try{savedTheme=localStorage.getItem('ufc-theme')}catch(e){}
+setTheme(THEMES.some(t=>t[0]===savedTheme)?savedTheme:'auto');
+</script>
+</body>
+</html>
