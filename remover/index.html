@@ -150,8 +150,8 @@ input[type=range]:focus-visible{outline-offset:4px}
         <p id="msg2" class="note">The AI model downloads the first time you run it (45 to 90 MB), then your browser keeps it. Your image never leaves your device.</p>
       </div>
       <div id="colBox" style="display:grid;gap:12px" hidden>
-        <label>Tolerance: <b id="tolV">40</b><input id="tol" type="range" min="5" max="150" value="40"></label>
-        <label>Smoothing: <b id="smV">1</b><input id="sm" type="range" min="0" max="4" value="1"></label>
+        <label><span>Tolerance: <b id="tolV">40</b></span><input id="tol" type="range" min="5" max="150" value="40"></label>
+        <label><span>Smoothing: <b id="smV">1</b></span><input id="sm" type="range" min="0" max="4" value="1"></label>
         <button id="runCol" class="pri" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M15 5v3M19 9h-3M17.5 6.5l-1 1M8 5v2M7 6H9"/></svg>Remove background</button>
         <p class="note">Starting from the edge of the image, it removes the area of similar colour. Works best on a plain background.</p>
       </div>
@@ -168,7 +168,7 @@ input[type=range]:focus-visible{outline-offset:4px}
           <button id="bErase" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H9.5L4.6 15.1a2 2 0 0 1 0-2.8L12.3 4.6a2 2 0 0 1 2.8 0l4.3 4.3a2 2 0 0 1 0 2.8L12 19"/><path d="M8 9l7 7"/></svg>Pixel eraser</button>
           <button id="bRest"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-2.5 0-4 1.5-4 4 0 1.8-.8 3-2 4 3.5.6 8-.5 8-4.5"/></svg>Pixel restore</button>
         </div>
-        <label>Brush size (also used by the AI marks): <b id="brV">30</b><input id="br" type="range" min="3" max="150" value="30"></label>
+        <label><span>Brush size (also used by the AI marks): <b id="brV">30</b></span><input id="br" type="range" min="3" max="150" value="30"></label>
       </div>
       <div class="grp">
         <h3>AI marks</h3>
@@ -177,7 +177,7 @@ input[type=range]:focus-visible{outline-offset:4px}
           <button id="bHk" style="border-color:#30a46c"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#30a46c"><circle cx="12" cy="12" r="8"/><path d="M8 12.5l3 3 5-6"/></svg>AI restore</button>
         </div>
         <p class="note">Paint a few strokes in red over what should go (AI erase) or in green over what should stay (AI restore), then press Apply. The connected area of similar colour around each stroke is switched.</p>
-        <label>Mark sensitivity: <b id="htV">40</b><input id="ht" type="range" min="10" max="120" value="40"></label>
+        <label><span>Mark sensitivity: <b id="htV">40</b></span><input id="ht" type="range" min="10" max="120" value="40"></label>
         <div class="row">
           <button id="applyH" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Apply</button>
           <button id="clearH" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Clear marks</button>

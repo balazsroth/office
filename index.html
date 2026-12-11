@@ -41,7 +41,7 @@ h1{font-weight:600;font-size:43px;line-height:1.02;letter-spacing:-.045em;margin
 main{padding:26px 0 60px}
 .top{display:flex;align-items:center;min-height:34px;margin-bottom:16px}
 .top h2{font-size:19px;font-weight:600;letter-spacing:-.015em}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:34px 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:34px 20px}
 .tool{display:block;color:inherit;text-decoration:none}
 .poster{position:relative;container-type:inline-size;aspect-ratio:254/311;border-radius:6px;background:var(--c);color:var(--on);overflow:hidden}
 .word{position:absolute;left:0;right:0;top:8cqw;text-align:center;font:900 calc(var(--k)*1cqw)/1 var(--big);letter-spacing:-.01em;white-space:nowrap}
@@ -86,6 +86,13 @@ main{padding:26px 0 60px}
         </div>
         <div class="cap"><div><b>Background remover</b><small>Cut the background out of an image</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
+      <a class="tool" href="qr/">
+        <div class="poster" style="--c:#1d4ed8;--on:#fff;--k:30">
+          <span class="word">QR</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM19 14v.01M14 19h.01M17 18.5h3.5V21M20.5 14v1"/></svg>
+        </div>
+        <div class="cap"><div><b>QR code generator</b><small>Make a code for a link, Wi-Fi or an email</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
     </div>
   </main>
 </div>
@@ -99,7 +106,7 @@ let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
 
 /* Warm up a tool in the background while the pointer is over its card (nothing is opened) */
-const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs']};
+const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js']};
 const warmed=new Set();
 function warm(a){const h=a.getAttribute('href');if(warmed.has(h))return;warmed.add(h);
   (WARM[h]||[h]).forEach(u=>{const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l);
