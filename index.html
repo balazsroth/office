@@ -116,6 +116,13 @@ main{padding:26px 0 60px}
         </div>
         <div class="cap"><div><b>Random wheel</b><small>Spin it to pick a name</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
+      <a class="tool" href="imageinfo/">
+        <div class="poster" style="--c:#0e7490;--on:#fff;--k:28">
+          <span class="word">Info</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M4 17l5-4.5 3.5 3M15 9.5h3.5M15 13h3.5"/></svg>
+        </div>
+        <div class="cap"><div><b>Image info</b><small>See the camera, date and GPS location in a photo</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
     </div>
   </main>
 </div>
@@ -129,7 +136,7 @@ let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
 
 /* Warm up a tool in the background while the pointer is over its card (nothing is opened) */
-const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js'],'compress/':['compress/','compress/ff/index.js','compress/ff/classes.js','compress/ff/worker.js','compress/ff/ffmpeg-core.js'],'contrast/':['contrast/'],'wheel/':['wheel/']};
+const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js'],'compress/':['compress/','compress/ff/index.js','compress/ff/classes.js','compress/ff/worker.js','compress/ff/ffmpeg-core.js'],'contrast/':['contrast/'],'wheel/':['wheel/'],'imageinfo/':['imageinfo/']};
 const warmed=new Set();
 function warm(a){const h=a.getAttribute('href');if(warmed.has(h))return;warmed.add(h);
   (WARM[h]||[h]).forEach(u=>{const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l);
