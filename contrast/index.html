@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrast Checker</title>
+<meta name="description" content="Check if text and background colours are readable. Runs in your browser.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2315161a%22/%3E%3Crect%20x=%2213%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3Crect%20x=%2234%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2213%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2234%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=4">
+<link rel="icon" href="../favicon.ico?v=4" sizes="any">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
+<style>html.fw{opacity:0}html{transition:opacity .15s}</style>
+<script>(function(){var d=document,r=d.documentElement,done=function(){r.classList.remove("fw")};r.classList.add("fw");setTimeout(done,2000);addEventListener("load",function(){(d.fonts&&d.fonts.ready?d.fonts.ready:Promise.resolve()).then(done,done)})})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Instrument+Sans:wght@400..700&display=block">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef0f2,#15171a);--ink:light-dark(#15161a,#f1f2f4);--muted:light-dark(#5f656c,#a3a9b0);
+  --rule:light-dark(#d5d9dd,#30343a);--panel:light-dark(#fff,#212429);--soft:light-dark(#e2e5e8,#2a2e34);--bad:light-dark(#b3261e,#ff9a90);
+  --text:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--big:"Anybody","Arial Black",Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f8f9fb;--ink:#15161a;--muted:#5f656c;--rule:#dde0e4;--panel:#fff;--soft:#eceef1;--bad:#b3261e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171a;--ink:#f1f2f4;--muted:#a3a9b0;--rule:#30343a;--panel:#212429;--soft:#2a2e34;--bad:#ff9a90}
+:root[data-theme=ocean]{color-scheme:dark;--bg:#0d1b2a;--ink:#e6f1ff;--muted:#8fa8c4;--rule:#1f3550;--panel:#14283d;--soft:#1b3552;--bad:#ff9a90}
+:root[data-theme=mint]{color-scheme:light;--bg:#dcf2e6;--ink:#10241a;--muted:#4f6e5e;--rule:#bfe0cf;--panel:#f3fbf6;--soft:#cbe9da;--bad:#b3261e}
+:root[data-theme=lavender]{color-scheme:light;--bg:#ece7f7;--ink:#1d1530;--muted:#6b6280;--rule:#d6cdea;--panel:#fff;--soft:#e0d8f1;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--text);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2b5bd7;outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 44px;padding:0 52px 0 55px;max-width:1720px;margin:auto}
+.side{padding:26px 0 32px}
+.mark{font:900 15px/1.3 var(--big);font-stretch:140%;letter-spacing:-.01em;white-space:nowrap}
+.mark a{color:inherit;text-decoration:none}.mark a:hover{text-decoration:underline;text-underline-offset:4px}
+h1{font-weight:600;font-size:43px;line-height:1.02;letter-spacing:-.045em;margin-top:27px}
+.lead{color:var(--muted);margin-top:14px}
+.themes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:26px}
+.themes span{font-size:14.5px;font-weight:600;color:var(--muted);margin-right:4px}
+.tsw{width:28px;height:28px;min-height:0;border-radius:50%;border:2px solid var(--rule);background:var(--s);padding:0;cursor:pointer}
+.tsw:hover{border-color:var(--ink)}
+.tsw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.foot{border-top:1px solid var(--rule);margin-top:26px;padding-top:15px;font-size:14px;color:var(--muted);line-height:1.4}
+.foot b{color:var(--ink);font-weight:600}
+main{padding:26px 0 60px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:40px;margin-bottom:6px}
+.top h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin-right:auto}
+main button{background:var(--panel);border:1px solid var(--rule);border-radius:8px;font-weight:600;font-size:15px;min-height:40px;padding:0 15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+main button:hover:not(:disabled){border-color:var(--ink)}
+main button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main button.pri:hover:not(:disabled){background:var(--muted);border-color:var(--muted)}
+main button.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+main button:disabled{cursor:default;opacity:.5}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#msg{font-size:14.5px;color:var(--muted);min-height:22px;margin-bottom:10px}
+#msg.err{color:var(--bad)}
+#stage{border:1px solid var(--rule);border-radius:8px;min-height:340px;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background-color:#fff;background-image:repeating-conic-gradient(#e9ebed 0 25%,#fff 0 50%);background-size:20px 20px;color-scheme:light}
+#cv{display:block;max-width:100%;max-height:min(62vh,560px);width:auto;height:auto;box-shadow:0 4px 18px #0002}
+#info{font-size:13.5px;color:#4c5157;background:#fffd;border-radius:6px;padding:3px 10px;text-align:center}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:30px 32px;margin-top:30px;border-top:1px solid var(--rule)}
+.tools section{display:grid;gap:12px;align-content:start;padding-top:18px}
+.tools h2{font-size:14.5px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+#types button{white-space:nowrap}
+.field{display:grid;gap:5px}
+.lab,label{font-size:14px;color:var(--muted)}
+label{display:grid;gap:5px}
+label b{color:var(--ink)}
+.note{font-size:13.5px;color:var(--muted);line-height:1.4}
+.note.warn{color:var(--bad)}
+input[type=text],input[type=password],textarea{width:100%;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:0 12px;height:40px;color:var(--ink)}
+textarea{height:auto;min-height:104px;padding:10px 12px;resize:vertical;line-height:1.4;font:inherit}
+input[type=text]:hover,input[type=password]:hover,textarea:hover{border-color:var(--muted)}
+input[type=text]:focus,input[type=password]:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--ink) var(--p),var(--soft) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--soft)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);box-shadow:0 1px 4px #0003;transition:transform .15s}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);box-shadow:0 1px 4px #0003}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+.dd{position:relative}
+.dd>button{width:100%;justify-content:space-between;text-align:left;font-weight:500}
+.ddv{display:flex;align-items:baseline;gap:8px;overflow:hidden;white-space:nowrap}
+.ddv small{color:var(--muted);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.dd>button .ic{transition:transform .18s}
+.dd>button[aria-expanded=true]{border-color:var(--ink)}
+.dd>button[aria-expanded=true] .ic{transform:rotate(180deg)}
+.dd ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px #0004}
+.dd li{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;gap:2px 10px;padding:9px 10px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1.25}
+.dd li small{grid-column:1;color:var(--muted);font-size:13px}
+.dd li::after{content:"";grid-column:2;grid-row:1/span 2;width:16px;height:16px;background:currentColor;opacity:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.dd li[aria-selected=true]{font-weight:600}.dd li[aria-selected=true]::after{opacity:1}
+.dd li.act,.dd li:hover{background:var(--soft)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{flex:none;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:var(--c)}
+.sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.hexrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media(max-width:1150px){.app{padding:0 24px;gap:0 32px;grid-template-columns:minmax(0,290px) minmax(0,1fr)}h1{font-size:37px}.mark{font-size:13px}}
+@media(max-width:800px){.app{display:flex;flex-direction:column;padding:0 18px}h1{font-size:34px}main{padding-top:6px}}
+
+#stage{padding:0;overflow:hidden;align-items:stretch;justify-content:stretch;background:none;min-height:0}
+#pv{padding:34px 30px;display:grid;gap:10px;transition:background .15s,color .15s}
+#pv .big{font:600 34px/1.1 var(--text);letter-spacing:-.03em}
+#pv .small{font-size:16px;line-height:1.5;max-width:46ch}
+#pv .ui{justify-self:start;margin-top:6px;border:2px solid currentColor;border-radius:8px;padding:8px 16px;font-weight:600}
+.ratio{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
+.ratio b{font:600 56px/1 var(--text);letter-spacing:-.05em}
+.ratio span{color:var(--muted);font-size:15px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
+.chk{border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:11px 13px;display:grid;gap:3px}
+.chk small{color:var(--muted);font-size:13px}
+.chk b{font-size:15px;display:flex;align-items:center;gap:7px}
+.chk i{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;letter-spacing:.02em}
+.chk.ok i{background:#16a34a;color:#fff}.chk.no i{background:var(--bad);color:var(--bg)}
+.hexl{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:end}
+.chip{width:42px;height:40px;border-radius:8px;border:1px solid var(--rule);background:var(--c)}
+.pairs{display:flex;flex-wrap:wrap;gap:8px}
+.pairs button{flex:none;min-height:0;height:38px;padding:0 12px;font-weight:700;border-radius:8px;background:var(--b);color:var(--f);border:1px solid var(--rule)}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="side">
+  <p class="mark"><a href="../">Office</a> / Contrast</p>
+  <h1>Is your text<br>readable?</h1>
+  <p class="lead">Pick a text and a background colour. You get the contrast ratio and whether it passes the accessibility rules.</p>
+  <div class="themes" id="themes" role="group" aria-label="Colour theme"><span>Theme</span></div>
+  <div class="foot"><p><b>Nothing is uploaded.</b> The maths runs in this browser. The rules are WCAG 2.1: 4.5 : 1 for normal text and 3 : 1 for large text and icons.</p></div>
+</header>
+<main>
+
+  <div class="top">
+    <h2>Preview</h2>
+    <button id="swap" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>Swap colours</button>
+    <button id="cp" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy CSS</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="stage"><div id="pv">
+    <p class="big">The quick brown fox</p>
+    <p class="small">Good contrast means that people with weaker eyesight, and everyone in bright sunlight, can still read this text without effort.</p>
+    <span class="ui">Button or icon</span>
+  </div></div>
+  <div class="ratio"><b id="ratio">0</b><span id="grade"></span></div>
+  <div class="checks" id="checks"></div>
+  <div class="tools">
+    <section>
+      <h2>Text colour</h2>
+      <div class="hexl"><span class="chip" id="chipF"></span><label>Hex<input id="hexF" type="text" spellcheck="false" autocomplete="off"></label></div>
+      <label><span>Hue: <b id="hFv"></b></span><input id="hF" type="range" min="0" max="360" step="1"></label>
+      <label><span>Saturation: <b id="sFv"></b>%</span><input id="sF" type="range" min="0" max="100" step="1"></label>
+      <label><span>Lightness: <b id="lFv"></b>%</span><input id="lF" type="range" min="0" max="100" step="1"></label>
+    </section>
+    <section>
+      <h2>Background colour</h2>
+      <div class="hexl"><span class="chip" id="chipB"></span><label>Hex<input id="hexB" type="text" spellcheck="false" autocomplete="off"></label></div>
+      <label><span>Hue: <b id="hBv"></b></span><input id="hB" type="range" min="0" max="360" step="1"></label>
+      <label><span>Saturation: <b id="sBv"></b>%</span><input id="sB" type="range" min="0" max="100" step="1"></label>
+      <label><span>Lightness: <b id="lBv"></b>%</span><input id="lB" type="range" min="0" max="100" step="1"></label>
+    </section>
+    <section>
+      <h2>Fix it</h2>
+      <p class="note">Keeps the hue and saturation of the text colour and moves only its lightness, as little as possible.</p>
+      <div class="row">
+        <button id="fixAA" type="button">Make text pass AA</button>
+        <button id="fixAAA" type="button">Make text pass AAA</button>
+      </div>
+      <h2 style="margin-top:6px">Try a pair</h2>
+      <div class="pairs" id="pairs"></div>
+    </section>
+  </div>
+
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function fillSlider(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+
+/* Custom dropdown */
+function dropdown(host,labelId,items,start,onpick){
+  let val=start,act=0;
+  const btn=document.createElement('button');btn.type='button';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-labelledby',labelId);
+  const sp=document.createElement('span');sp.className='ddv';btn.append(sp);
+  btn.insertAdjacentHTML('beforeend','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+  const ul=document.createElement('ul');ul.setAttribute('role','listbox');ul.hidden=true;
+  const lis=items.map(([k,a,b],i)=>{const li=document.createElement('li');li.setAttribute('role','option');li.id=host.id+'-o'+i;li.append(document.createTextNode(a));if(b){const s=document.createElement('small');s.textContent=b;li.appendChild(s)}
+    li.onmousedown=e=>e.preventDefault();li.onclick=()=>{pick(i);close(true)};li.onmousemove=()=>setAct(i);ul.append(li);return li});
+  host.append(btn,ul);
+  const idx=()=>items.findIndex(x=>x[0]===val);
+  function paint(){const it=items[idx()];sp.replaceChildren(document.createTextNode(it[1]));if(it[2]){const s=document.createElement('small');s.textContent=it[2];sp.appendChild(s)}lis.forEach((li,i)=>li.setAttribute('aria-selected',String(i===idx())))}
+  function setAct(i){act=i;lis.forEach((li,j)=>li.classList.toggle('act',j===i));btn.setAttribute('aria-activedescendant',lis[i].id)}
+  function pick(i){val=items[i][0];paint();onpick(val)}
+  const isOpen=()=>!ul.hidden;
+  function open(){ul.hidden=false;btn.setAttribute('aria-expanded','true');setAct(idx())}
+  function close(f){ul.hidden=true;btn.setAttribute('aria-expanded','false');btn.removeAttribute('aria-activedescendant');if(f)btn.focus()}
+  btn.onclick=()=>isOpen()?close():open();
+  btn.addEventListener('keydown',e=>{const k=e.key;
+    if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();if(!isOpen())open();else setAct((act+(k==='ArrowDown'?1:-1)+items.length)%items.length)}
+    else if((k==='Enter'||k===' ')&&isOpen()){e.preventDefault();pick(act);close(true)}
+    else if(k==='Escape'&&isOpen()){e.preventDefault();close(true)}
+    else if(k==='Tab'&&isOpen())close()});
+  document.addEventListener('pointerdown',e=>{if(isOpen()&&!host.contains(e.target))close()});
+  paint();
+  return {set:v=>{val=v;paint();onpick(v)}};
+}
+
+/* Theme (same key as the hub, the converter and the remover) */
+const THEMES=[['auto','Automatic','linear-gradient(90deg,#eef0f2 50%,#15171a 50%)'],['light','Light','#eef0f2'],['dark','Dark','#15171a'],['ocean','Ocean','#0d1b2a'],['mint','Mint','#bfe8d3'],['lavender','Lavender','#b9a4ee']];
+const setTheme=(id,keep)=>{const r=document.documentElement;if(id==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',id);document.querySelectorAll('.tsw').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===id)));if(keep)try{localStorage.setItem('ufc-theme',id)}catch(e){}};
+THEMES.forEach(([id,name,bgc])=>{const b=document.createElement('button');b.type='button';b.className='tsw';b.dataset.t=id;b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--s',bgc);b.onclick=()=>setTheme(id,true);$('themes').appendChild(b)});
+let savedTheme=null;try{savedTheme=localStorage.getItem('ufc-theme')}catch(e){}
+setTheme(THEMES.some(t=>t[0]===savedTheme)?savedTheme:'auto');
+
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function parseHex(s){s=String(s).trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(s))s=s.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(s))return null;return[0,2,4].map(i=>parseInt(s.slice(i,i+2),16))}
+const toHex=rgb=>'#'+rgb.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+function rgb2hsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s*100,l*100]}
+function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0)*255,f(8)*255,f(4)*255].map(Math.round)}
+const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+const lum=([r,g,b])=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b);
+const ratioOf=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+let F=[21,22,26],B=[255,255,255];
+const sl={F:['hF','sF','lF'],B:['hB','sB','lB']};
+function say(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('err',!!bad);clearTimeout(say.t);say.t=setTimeout(()=>m.textContent='',3200)}
+function sync(skip){
+  for(const k of['F','B']){
+    const c=k==='F'?F:B,[h,s,l]=rgb2hsl(c),ids=sl[k],vals=[h,s,l];
+    ids.forEach((id,i)=>{const r=$(id);r.value=Math.round(vals[i]);fillSlider(r);$(id.slice(0,1)+k+'v').textContent=Math.round(vals[i])});
+    if(skip!==k)$('hex'+k).value=toHex(c);
+    $('chip'+k).style.setProperty('--c',toHex(c));
+    const hh=Math.round(h);
+    $(ids[1]).style.setProperty('--tc',toHex(hsl2rgb(hh,100,50)));
+  }
+  const pv=$('pv');pv.style.background=toHex(B);pv.style.color=toHex(F);
+  const r=ratioOf(F,B);$('ratio').textContent=(Math.floor(r*100)/100).toFixed(2)+' : 1';
+  $('grade').textContent=r>=7?'Excellent. Passes everything.':r>=4.5?'Good. Passes AA for normal text.':r>=3?'Weak. Only fine for large text and UI.':'Poor. Hard to read.';
+  const rows=[['Normal text','AA',4.5],['Normal text','AAA',7],['Large text','AA',3],['Large text','AAA',4.5],['Icons and borders','AA',3]];
+  $('checks').replaceChildren(...rows.map(([n,l,t])=>{const ok=r>=t,d=document.createElement('div');d.className='chk '+(ok?'ok':'no');
+    d.innerHTML='<b></b><small></small>';d.firstChild.append(document.createTextNode(n+' '+l+' '));const i=document.createElement('i');i.textContent=ok?'PASS':'FAIL';d.firstChild.append(i);d.lastChild.textContent='needs '+t+' : 1';return d}));
+}
+for(const k of['F','B']){
+  const ids=sl[k];
+  ids.forEach(id=>$(id).addEventListener('input',()=>{const c=hsl2rgb(+$(ids[0]).value,+$(ids[1]).value,+$(ids[2]).value);if(k==='F')F=c;else B=c;sync()}));
+  $('hex'+k).addEventListener('input',e=>{const c=parseHex(e.target.value);if(!c)return;if(k==='F')F=c;else B=c;sync(k)});
+  $('hex'+k).addEventListener('blur',()=>sync());
+}
+$('swap').onclick=()=>{[F,B]=[B,F];sync();say('Colours swapped.')};
+function fix(target){
+  const [h,s,l0]=rgb2hsl(F);let best=null;
+  for(let d=0;d<=100;d+=.5){for(const sg of[-1,1]){const l=l0+sg*d;if(l<0||l>100)continue;const c=hsl2rgb(h,s,l);if(ratioOf(c,B)>=target){best=c;break}}if(best)break}
+  if(!best){best=ratioOf([0,0,0],B)>=ratioOf([255,255,255],B)?[0,0,0]:[255,255,255];if(ratioOf(best,B)<target){say('This background cannot reach that level with any text colour. Change the background.',true);return}}
+  F=best;sync();say('Text colour adjusted to '+toHex(F)+'.')
+}
+$('fixAA').onclick=()=>fix(4.5);$('fixAAA').onclick=()=>fix(7);
+$('cp').onclick=async()=>{const t='color: '+toHex(F)+';\nbackground-color: '+toHex(B)+';';try{await navigator.clipboard.writeText(t);say('Copied the CSS.')}catch(e){say('Copying failed.',true)}};
+[['#15161a','#ffffff'],['#ffffff','#15161a'],['#1d4ed8','#eef2ff'],['#0f766e','#ecfdf5'],['#e5472f','#ffffff'],['#fde68a','#451a03'],['#f1f5f9','#0f172a']].forEach(([f,b])=>{
+  const x=document.createElement('button');x.type='button';x.textContent='Aa';x.style.setProperty('--f',f);x.style.setProperty('--b',b);x.title=f+' on '+b;x.setAttribute('aria-label','Text '+f+' on '+b);
+  x.onclick=()=>{F=parseHex(f);B=parseHex(b);sync()};$('pairs').appendChild(x)});
+try{const q=new URLSearchParams(location.search);const a=parseHex(q.get('fg')||''),b=parseHex(q.get('bg')||'');if(a)F=a;if(b)B=b}catch(e){}
+sync();
+
+</script>
+</body>
+</html>

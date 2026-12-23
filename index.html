@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Office</title>
-<meta name="description" content="A small set of browser tools: a universal file converter and a background remover. Everything runs on your device.">
+<meta name="description" content="A small set of browser tools: a file converter, a background remover, a QR generator and more. Everything runs on your device.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2315161a%22/%3E%3Crect%20x=%2213%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3Crect%20x=%2234%22%20y=%2213%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2213%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%238a9099%22/%3E%3Crect%20x=%2234%22%20y=%2234%22%20width=%2217%22%20height=%2217%22%20rx=%224.5%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
@@ -95,6 +95,27 @@ main{padding:26px 0 60px}
         </div>
         <div class="cap"><div><b>QR code generator</b><small>Make a code for a link, Wi-Fi or an email</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
+      <a class="tool" href="compress/">
+        <div class="poster" style="--c:#4d7c0f;--on:#fff;--k:16">
+          <span class="word">Compress</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>
+        </div>
+        <div class="cap"><div><b>Video compressor</b><small>Shrink a video to fit a size limit</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="tool" href="contrast/">
+        <div class="poster" style="--c:#b45309;--on:#fff;--k:19">
+          <span class="word">Contrast</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 1 0-17z" fill="currentColor"/></svg>
+        </div>
+        <div class="cap"><div><b>Contrast checker</b><small>Is this text readable on that colour?</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="tool" href="wheel/">
+        <div class="poster" style="--c:#be185d;--on:#fff;--k:25">
+          <span class="word">Wheel</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l6 6M12 12H3.5"/><path d="M12 1.5l-1.6 2.6h3.2z" fill="currentColor"/></svg>
+        </div>
+        <div class="cap"><div><b>Random wheel</b><small>Spin it to pick a name</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
     </div>
   </main>
 </div>
@@ -108,7 +129,7 @@ let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
 
 /* Warm up a tool in the background while the pointer is over its card (nothing is opened) */
-const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js']};
+const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js'],'compress/':['compress/','compress/ff/index.js','compress/ff/classes.js','compress/ff/worker.js','compress/ff/ffmpeg-core.js'],'contrast/':['contrast/'],'wheel/':['wheel/']};
 const warmed=new Set();
 function warm(a){const h=a.getAttribute('href');if(warmed.has(h))return;warmed.add(h);
   (WARM[h]||[h]).forEach(u=>{const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l);
