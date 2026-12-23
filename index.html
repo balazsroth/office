@@ -102,13 +102,6 @@ main{padding:26px 0 60px}
         </div>
         <div class="cap"><div><b>Video compressor</b><small>Shrink a video to fit a size limit</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
-      <a class="tool" href="contrast/">
-        <div class="poster" style="--c:#b45309;--on:#fff;--k:19">
-          <span class="word">Contrast</span>
-          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 1 0-17z" fill="currentColor"/></svg>
-        </div>
-        <div class="cap"><div><b>Contrast checker</b><small>Is this text readable on that colour?</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
-      </a>
       <a class="tool" href="wheel/">
         <div class="poster" style="--c:#be185d;--on:#fff;--k:25">
           <span class="word">Wheel</span>
@@ -123,6 +116,13 @@ main{padding:26px 0 60px}
         </div>
         <div class="cap"><div><b>Image info</b><small>See the camera, date and GPS location in a photo</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
+      <a class="tool" href="clipboard/">
+        <div class="poster" style="--c:#6d28d9;--on:#fff;--k:13">
+          <span class="word">Clipboard</span>
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 5V3.8h6V5M9 12h6M9 16h4"/></svg>
+        </div>
+        <div class="cap"><div><b>Shared clipboard</b><small>Send text and photos between your phone and computer</small></div><span class="go">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
     </div>
   </main>
 </div>
@@ -136,7 +136,7 @@ let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 setTheme(THEMES.some(t=>t[0]===saved)?saved:"auto");
 
 /* Warm up a tool in the background while the pointer is over its card (nothing is opened) */
-const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js'],'compress/':['compress/','compress/ff/index.js','compress/ff/classes.js','compress/ff/worker.js','compress/ff/ffmpeg-core.js'],'contrast/':['contrast/'],'wheel/':['wheel/'],'imageinfo/':['imageinfo/']};
+const WARM={'converter/':['converter/','converter/ui.js','converter/app.js','converter/core.js','converter/worker.js'],'remover/':['remover/','remover/lib/bg.mjs'],'qr/':['qr/','qr/qrcode.js'],'compress/':['compress/','compress/ff/index.js','compress/ff/classes.js','compress/ff/worker.js','compress/ff/ffmpeg-core.js'],'wheel/':['wheel/'],'clipboard/':['clipboard/','clipboard/peerjs.min.js','qr/qrcode.js'],'imageinfo/':['imageinfo/']};
 const warmed=new Set();
 function warm(a){const h=a.getAttribute('href');if(warmed.has(h))return;warmed.add(h);
   (WARM[h]||[h]).forEach(u=>{const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l);
